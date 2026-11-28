@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== "production";
 
 const csp = [
   "default-src 'self'",
@@ -34,6 +34,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  productionBrowserSourceMaps: true,
+
   /* config options here */
   reactCompiler: true,
   allowedDevOrigins: ["192.168.1.157"],
@@ -44,15 +46,13 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{
-      source:'/:path*',
-      headers:securityHeaders
-    }]
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+    ];
   },
 };
 
 export default nextConfig;
-
-
-
-

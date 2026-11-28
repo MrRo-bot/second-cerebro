@@ -205,6 +205,28 @@ const AIChat = () => {
     }
   };
 
+  // in AIChat (or a small client component in the layout)
+useEffect(() => {
+  const report = (payload: unknown) =>
+    navigator.sendBeacon("/api/client-log", JSON.stringify(payload));
+
+  const onError = (e: ErrorEvent) =>
+    report({
+      message: e.message,
+      stack: e.error?.stack?.split("\n").slice(0, 25),
+      url: location.href,
+    });
+  const onRejection = (e: PromiseRejectionEvent) =>
+    report({ rejection: String(e.reason), stack: e.reason?.stack?.split("\n").slice(0, 25) });
+
+  window.addEventListener("error", onError);
+  window.addEventListener("unhandledrejection", onRejection);
+  return () => {
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
+  };
+}, []);
+
   return (
     <Sheet>
       <SheetTrigger asChild>
