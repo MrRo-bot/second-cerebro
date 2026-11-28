@@ -205,7 +205,7 @@ export const AIRagAction = async (
       response: [
         ...currentHistory,
         { role: "user", content: prompt },
-        { role: "assistant", content: stream.value },
+        { role: "assistant", content: 'test' },
       ],
     };
   } catch (error) {
