@@ -30,7 +30,7 @@ import { fetchSafeWebPageHtml } from "@/lib/web-safe-parse";
 
 import { addNoteAction } from "./note.action";
 
-import { AIRagActionType, ContentType, SummaryActionType } from "@/types/ai";
+import { ChatHistoryItem, ContentType, SummaryActionType } from "@/types/ai";
 import { NoteActionType, NoteType } from "@/types/note";
 
 // ---- RAG token budget (Groq TPM limit covers prompt + completion) ----
@@ -39,6 +39,7 @@ const RAG_COMPLETION_TOKENS = 1200;
 const RAG_SYSTEM_OVERHEAD_TOKENS = 150; // system prompt wrapper + message framing
 const RAG_HISTORY_MESSAGES = 6;
 const RAG_MAX_PROMPT_CHARS = 2000;
+const MAX_HISTORY_CHARS = 1500;
 
 // ---- summarizing helper ----
 const summarizeContent = (
@@ -90,6 +91,25 @@ const saveSummaryAsNote = async (
   };
 };
 
+//sanitize chat history whether frontend sends it or not
+const sanitizeHistory = (raw: unknown): ChatHistoryItem[] => {
+  if (!Array.isArray(raw)) return [];
+
+  return raw
+    .filter(
+      (m): m is ChatHistoryItem =>
+        !!m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" &&
+        m.content.trim().length > 0,
+    )
+    .slice(-RAG_HISTORY_MESSAGES) // set RAG_HISTORY_MESSAGES = 4
+    .map((m) => ({
+      role: m.role,
+      content: m.content.slice(0, MAX_HISTORY_CHARS),
+    }));
+};
+
 /*
  * AI RAG action:
  * gets formData, preserves chat history
@@ -97,58 +117,46 @@ const saveSummaryAsNote = async (
  * builds context within the token budget (history + prompt + completion reserved)
  * streams the Groq response; errors inside the stream surface via stream.error
  */
-export const AIRagAction = async (
-  state: AIRagActionType,
-  formData: FormData,
-): Promise<AIRagActionType> => {
-  const currentHistory = state?.response || [];
-
+export const AIRagAction = async (rawPrompt: string, rawHistory: unknown) => {
   const session = await auth.api.getSession({
     headers: await headers(),
     query: { disableCookieCache: true },
   });
 
   if (!session?.user?.id) {
-    return {
-      status: "error" as const,
-      message: "Unauthorized",
-      response: currentHistory,
-    };
+    return { status: "error" as const, message: "Unauthorized" };
   }
 
-  // Clear conversation
-  if (formData.get("clear") === "true") {
-    return { status: "success" as const, message: "Success", response: [] };
-  }
-
-  const prompt = formData
-    .get("prompt")
-    ?.toString()
+  const prompt = String(rawPrompt ?? "")
     .trim()
     .slice(0, RAG_MAX_PROMPT_CHARS);
 
   if (!prompt) {
-    return {
-      status: "warning" as const,
-      message: "Prompt is required",
-      response: currentHistory,
-    };
+    return { status: "warning" as const, message: "Prompt is required" };
   }
+
+  const history = sanitizeHistory(rawHistory);
 
   try {
     const userId = new ObjectId(session.user.id);
-    const notesList = await semanticSearchQuery(prompt, userId, 10, 100);
 
-    // Streamed assistant messages are StreamableValue objects, not strings
-    const sanitizedHistory = currentHistory
-      .map((msg) => ({
-        role: msg.role,
-        content:
-          typeof msg.content === "string" ? msg.content : "[Streaming Content]",
-      }))
-      .slice(-RAG_HISTORY_MESSAGES);
+    // Follow-ups ("what about the second one?") mean nothing alone, so embed
+    // the previous user message together with the new prompt.
+    // Keyword matching still uses only the current prompt (see ai.ts).
+    const lastUser = [...history].reverse().find((m) => m.role === "user");
+    const embedText = lastUser
+      ? `${lastUser.content}\n${prompt}`.slice(0, 2000)
+      : prompt;
 
-    const historyTokens = sanitizedHistory.reduce(
+    const notesList = await semanticSearchQuery(
+      prompt,
+      userId,
+      10,
+      100,
+      embedText,
+    );
+
+    const historyTokens = history.reduce(
       (total, msg) => total + estimateTokens(msg.content),
       0,
     );
@@ -176,7 +184,7 @@ export const AIRagAction = async (
         const rawStream = await groqClient.chat.completions.create({
           messages: [
             { role: "system", content: buildSystemPrompt(context) },
-            ...sanitizedHistory,
+            ...history,
             { role: "user", content: prompt },
           ],
           model: GROQ_CHAT_MODEL,
@@ -186,10 +194,9 @@ export const AIRagAction = async (
           reasoning_effort: "low",
         });
 
-        let fullContent = "";
         for await (const chunk of rawStream) {
-          fullContent += chunk.choices[0]?.delta?.content || "";
-          stream.update(fullContent);
+          const delta = chunk.choices[0]?.delta?.content;
+          if (delta) stream.append(delta); // send only the new text
         }
         stream.done();
       } catch (error) {
@@ -199,14 +206,12 @@ export const AIRagAction = async (
       }
     })();
 
+    // The stream goes back as the RETURN VALUE only.
+    // It is never stored in React state, so it is never sent back as an arg.
     return {
       status: "success" as const,
       message: "Success",
-      response: [
-        ...currentHistory,
-        { role: "user", content: prompt },
-        { role: "assistant", content: 'test' },
-      ],
+      stream: stream.value,
     };
   } catch (error) {
     console.error("RAG_ACTION_ERROR: ", error);
@@ -215,7 +220,6 @@ export const AIRagAction = async (
     return {
       status: "error" as const,
       message: info.message || "Chat failed",
-      response: currentHistory,
       ...(process.env.NODE_ENV !== "production" && { debug: info }),
     };
   }
