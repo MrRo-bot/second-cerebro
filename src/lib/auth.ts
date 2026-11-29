@@ -162,5 +162,6 @@ export const auth = betterAuth({
     "http://localhost:3000",
     "https://second-cerebro.vercel.app",
     "https://*.vercel.app",
+    "https://second-cerebro-git-bugfix-aichat-mrro13ot.vercel.app/"
   ],
 });

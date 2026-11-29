@@ -191,6 +191,7 @@ export const semanticSearchQuery = async (
   userID?: ObjectId,
   limit = 20,
   numCandidates = NUM_CANDIDATES,
+  embedText?:string
 ) => {
   const q = query.trim();
   if (!q) return [];
@@ -199,7 +200,7 @@ export const semanticSearchQuery = async (
 
   try {
     queryVector = await embeddingCreator(
-      q,
+      (embedText ?? q).trim() || q,
       DEFAULT_MATRYOSHKA_DIM,
       "RETRIEVAL_QUERY",
     );

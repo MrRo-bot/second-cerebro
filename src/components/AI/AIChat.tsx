@@ -1,14 +1,7 @@
 "use client";
 
 import Form from "next/form";
-import {
-  useActionState,
-  useEffect,
-  useOptimistic,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowFatDownIcon,
   ArrowFatUpIcon,
@@ -42,108 +35,151 @@ import {
 import EmptyPlaceholder from "@/components/EmptyPlaceholder";
 import CustomLoading from "@/components/CustomLoading";
 import Loader2 from "@/components/Loader2";
+import MarkdownRenderer from "@/components/MarkdownRenderer";
 
-import StreamingMessage from "./StreamingMessage";
-
+import { readStreamableValue } from "@ai-sdk/rsc";
 import { AIRagAction } from "@/actions/ai.action";
 
 import { useSession } from "@/lib/auth-client";
 import { copyToClipboard, promptSuggestions, renderToast } from "@/lib/utils";
-import { StreamableValue } from "@ai-sdk/rsc";
 
-type Message = {
-  role: "user" | "assistant" | "system";
-  content: string | StreamableValue<string>;
+type ChatMessage = {
+  role: "user" | "assistant";
+  content: string; // always a plain string, never a stream object
 };
+
+// Free-tier friendly: only the last few messages are sent as context
+const HISTORY_MESSAGES_TO_SEND = 4;
+
+const VIEWPORT_SELECTOR = "[data-radix-scroll-area-viewport]";
 
 const AIChat = () => {
   const formRef = useRef<HTMLFormElement>(null);
   const isAtBottom = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const { data: session, isPending: isSessionPending } = useSession();
 
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(true);
   const [scrollToTop, setScrollToTop] = useState(false);
   const [scrollToLatest, setScrollToLatest] = useState(false);
-  const [isEmpty, setIsEmpty] = useState(true);
-  const [isCleared, setIsCleared] = useState(false);
 
-  // Local override so we can clear the chat on the client
-  const [isPendingTransition, startTransition] = useTransition();
-  const [state, formAction, isPending] = useActionState(AIRagAction, undefined);
+  const getViewport = useCallback(
+    () => scrollRef.current?.querySelector<HTMLElement>(VIEWPORT_SELECTOR),
+    [],
+  );
 
-  // sending toast for "other than success" messages
+  // Cancel any in-flight request when the component unmounts
+  useEffect(() => () => abortRef.current?.abort(), []);
 
+  // Auto-scroll while messages stream in, unless the user scrolled up
   useEffect(() => {
-    if (state?.message && state?.status !== "success") {
-      console.error("AI chat error: ", JSON.stringify(state));
+    if (!isAtBottom.current) return;
+    const viewport = getViewport();
+    viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "instant" });
+  }, [messages, getViewport]);
 
-      renderToast({
-        status: state?.status,
-        message: state?.message,
-      });
-    }
-  }, [state]);
+  const sendPrompt = useCallback(
+    async (rawPrompt: string) => {
+      const prompt = rawPrompt.trim();
+      if (!prompt || isStreaming) return;
 
-  const baseMessages: Message[] = isCleared ? [] : (state?.response ?? []);
+      // History = last few finished messages (placeholders are empty, so skipped)
+      const history = messages
+        .filter((m) => m.content.trim().length > 0)
+        .slice(-HISTORY_MESSAGES_TO_SEND);
 
-  const [optimisticMessages, addOptimisticMessage] = useOptimistic<
-    Message[],
-    string | { type: "clear" }
-  >(baseMessages, (current, action) => {
-    if (typeof action === "object" && action.type === "clear") {
-      return [];
-    }
-    return [
-      ...current,
-      { role: "user", content: action as string },
-      {
-        role: "assistant",
-        content: "Searching your knowledge base...",
-      },
-    ];
-  });
+      isAtBottom.current = true;
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: prompt },
+        { role: "assistant", content: "" }, // empty = "searching" state
+      ]);
+      setIsStreaming(true);
 
-  // Messages that are actually rendered
-  const messagesToShow = optimisticMessages;
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-  // adding action to form element because i needed useOptimistic
+      try {
+        // Plain strings in, stream out. The stream is never put in state.
+        const result = await AIRagAction(prompt, history);
+
+        if (result.status !== "success" || !("stream" in result)) {
+          throw new Error(result.message || "Chat failed");
+        }
+
+        let full = "";
+
+        for await (const chunk of readStreamableValue(result.stream)) {
+          if (controller.signal.aborted) break; // Clear Chat / unmount
+          if (typeof chunk !== "string") continue;
+
+          full = chunk; // readStreamableValue yields the accumulated text
+
+          // Only replace the last (assistant) message
+          setMessages((prev) => {
+            const next = prev.slice();
+            next[next.length - 1] = { role: "assistant", content: full };
+            return next;
+          });
+        }
+
+        if (controller.signal.aborted) return;
+
+        if (!full.trim()) {
+          throw new Error("The assistant returned an empty response");
+        }
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return;
+
+        console.error("AI chat error: ", error);
+        renderToast({
+          status: "error",
+          message: (error as Error).message || "Chat failed",
+        });
+
+        // Drop the assistant bubble if nothing was received
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          return last?.role === "assistant" && !last.content
+            ? prev.slice(0, -1)
+            : prev;
+        });
+      } finally {
+        if (abortRef.current === controller) abortRef.current = null;
+        setIsStreaming(false);
+      }
+    },
+    [messages, isStreaming],
+  );
+
   const handleAction = async (formData: FormData) => {
     const msg = (formData.get("prompt") as string)?.trim();
     if (!msg) return;
 
-    setIsCleared(false); // show messages again
-    addOptimisticMessage(msg);
     formRef.current?.reset();
     setIsEmpty(true);
-
-    formAction(formData);
+    await sendPrompt(msg);
   };
 
-  // Clear chat handler
   const handleClearChat = () => {
-    // Instant UI feedback
-    setIsCleared(true);
-    formRef.current?.reset();
+    abortRef.current?.abort();
+    abortRef.current = null;
+
+    setMessages([]);
+    setIsStreaming(false);
     setIsEmpty(true);
-    setScrollToLatest(false);
     setScrollToTop(false);
-
-    // Server clear + optimistic update must happen inside a transition
-    const data = new FormData();
-    data.set("clear", "true");
-
-    startTransition(() => {
-      addOptimisticMessage({ type: "clear" });
-      formAction(data);
-    });
+    setScrollToLatest(false);
+    isAtBottom.current = true;
+    formRef.current?.reset();
   };
 
-  // Auto-scroll to end in chat section
   const handleScroll = () => {
-    const container = scrollRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]",
-    );
+    const container = getViewport();
     if (!container) return;
 
     const distanceToBottom =
@@ -151,59 +187,21 @@ const AIChat = () => {
     const nearBottom = distanceToBottom <= 100;
 
     isAtBottom.current = nearBottom;
-    //make scroll to top button visible or not
     setScrollToTop(container.scrollTop > 100 && nearBottom);
     setScrollToLatest(
       !nearBottom && container.scrollHeight > container.clientHeight,
     );
   };
 
-  useEffect(() => {
-    const handleAutoScroll = () => {
-      if (!isAtBottom.current) return;
+  const handleScrollToTop = () =>
+    getViewport()?.scrollTo({ top: 0, behavior: "smooth" });
 
-      const scrollContainer = scrollRef.current?.querySelector(
-        "[data-radix-scroll-area-viewport]",
-      );
-      if (scrollContainer) {
-        // scrollTo for a smoother experience or 'instant' for high-frequency updates
-        scrollContainer.scrollTo({
-          top: scrollContainer.scrollHeight,
-          behavior: "instant",
-        });
-      }
-    };
-    window.addEventListener("ai-stream-update", handleAutoScroll);
-
-    return () =>
-      window.removeEventListener("ai-stream-update", handleAutoScroll);
-  }, []);
-
-  //handler for scrolling to top
-  const handleScrollToTop = () => {
-    const container = scrollRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]",
-    );
-    if (container) {
-      container.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
-  };
-
-  //handler for scrolling to latest
   const handleScrollToLatest = () => {
-    const container = scrollRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]",
-    );
-    if (container) {
-      container.scrollTo({
-        top: container.scrollHeight,
-        behavior: "smooth",
-      });
-    }
+    const container = getViewport();
+    container?.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   };
+
+  const initials = session?.user?.username?.slice(0, 2).toUpperCase();
 
   return (
     <Sheet>
@@ -237,100 +235,93 @@ const AIChat = () => {
               ref={scrollRef}
               className="h-full"
             >
-              {messagesToShow.length > 0 ? (
-                messagesToShow.map((msg, i) => (
-                  <div
-                    key={`${msg.role}-${i}-${
-                      typeof msg.content === "string"
-                        ? msg.content.slice(0, 20)
-                        : `stream-${i}`
-                    }`}
-                    className={`flex mb-6 ${
-                      msg.role === "user" ? "justify-end" : "justify-start"
-                    }`}
-                  >
+              {messages.length > 0 ? (
+                messages.map((msg, i) => {
+                  const isLast = i === messages.length - 1;
+                  const isSearching =
+                    isStreaming &&
+                    isLast &&
+                    msg.role === "assistant" &&
+                    !msg.content;
+                  const isThinking =
+                    isStreaming && isLast && msg.role === "assistant";
+
+                  return (
                     <div
-                      className={`relative flex gap-2 p-1 max-w-[85%] ${
-                        msg.role === "user" ? "flex-row-reverse" : "flex-row"
+                      key={i}
+                      className={`flex mb-6 ${
+                        msg.role === "user" ? "justify-end" : "justify-start"
                       }`}
                     >
-                      {!isSessionPending && (
-                        <Avatar className="size-6 grid place-content-center border-[0.1px]! border-emerald-800!">
-                          {msg.role === "assistant" ? (
-                            <RobotIcon weight="bold" className="size-4" />
-                          ) :
-                          <>
-                            <AvatarImage
-                              referrerPolicy="no-referrer"
-                              src={session?.user?.image ?? undefined}
-                              alt={
-                                session?.user?.username
-                                  ?.slice(0, 2)
-                                  .toUpperCase() ?? 'U'
-                              }
-                            />
-                          
-                            <AvatarFallback>
-                              {session?.user?.username
-                                ?.slice(0, 2)
-                                .toUpperCase()}
-                            </AvatarFallback>
-                          
-                                </>}
-                        </Avatar>
-                      )}
+                      <div
+                        className={`relative flex gap-2 p-1 max-w-[85%] ${
+                          msg.role === "user" ? "flex-row-reverse" : "flex-row"
+                        }`}
+                      >
+                        {!isSessionPending && (
+                          <Avatar className="size-6 grid place-content-center border-[0.1px]! border-emerald-800!">
+                            {msg.role === "assistant" ? (
+                              <RobotIcon weight="bold" className="size-4" />
+                            ) : (
+                              <>
+                                <AvatarImage
+                                  referrerPolicy="no-referrer"
+                                  src={session?.user?.image ?? undefined}
+                                  alt={initials ?? "U"}
+                                />
+                                <AvatarFallback>{initials}</AvatarFallback>
+                              </>
+                            )}
+                          </Avatar>
+                        )}
 
-                      {isPending &&
-                        msg.role === "assistant" &&
-                        messagesToShow.length - 1 === i && (
+                        {isThinking && (
                           <div className="absolute -bottom-6 left-8">
                             <Loader2 text="Thinking" />
                           </div>
                         )}
 
-                      <div
-                        className={`chat-head relative p-2.5 text-sm mt-2 ${
-                          msg.role === "user"
-                            ? "font-semibold text-emerald-950 dark:text-emerald-300 bg-emerald-300/30 dark:bg-emerald-950/80 outline-1 outline-emerald-600/80"
-                            : "text-emerald-950 dark:text-emerald-50 outline-1 outline-emerald-400/50 dark:outline-emerald-400/10"
-                        }`}
-                      >
-                        <StreamingMessage content={msg.content} />
-                      </div>
-
-                      <Tooltip>
-                        <TooltipTrigger
-                          className="cursor-pointer px-1.75 py-1.5"
-                          asChild
+                        <div
+                          className={`chat-head relative p-2.5 text-sm mt-2 ${
+                            msg.role === "user"
+                              ? "font-semibold text-emerald-950 dark:text-emerald-300 bg-emerald-300/30 dark:bg-emerald-950/80 outline-1 outline-emerald-600/80"
+                              : "text-emerald-950 dark:text-emerald-50 outline-1 outline-emerald-400/50 dark:outline-emerald-400/10"
+                          }`}
                         >
-                          <Button
-                            className="rounded-full cursor-pointer text-emerald-600 hover:text-emerald-950! dark:text-emerald-400 dark:hover:text-emerald-100! transition-all duration-150 ease"
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              const text =
-                                typeof msg.content === "string"
-                                  ? msg.content
-                                  : (e.currentTarget.parentElement?.querySelector(
-                                      ".chat-head",
-                                    )?.textContent ?? "");
-                              copyToClipboard(text);
-                            }}
+                          {isSearching ? (
+                            <span>Searching your knowledge base...</span>
+                          ) : (
+                            <MarkdownRenderer content={msg.content} />
+                          )}
+                        </div>
+
+                        <Tooltip>
+                          <TooltipTrigger
+                            className="cursor-pointer px-1.75 py-1.5"
+                            asChild
                           >
-                            <CopyIcon className="size-4" weight="bold" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="z-300 flex items-center justify-center rounded-lg">
-                          <p className="font-bold font-heading tracking-wider">
-                            {msg.role === "user"
-                              ? "Copy Prompt"
-                              : "Copy Response"}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
+                            <Button
+                              className="rounded-full cursor-pointer text-emerald-600 hover:text-emerald-950! dark:text-emerald-400 dark:hover:text-emerald-100! transition-all duration-150 ease"
+                              variant="ghost"
+                              size="icon"
+                              disabled={!msg.content}
+                              onClick={() => copyToClipboard(msg.content)}
+                            >
+                              <CopyIcon className="size-4" weight="bold" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="z-300 flex items-center justify-center rounded-lg">
+                            <p className="font-bold font-heading tracking-wider">
+                              {msg.role === "user"
+                                ? "Copy Prompt"
+                                : "Copy Response"}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <EmptyPlaceholder
                   type="ai"
@@ -343,7 +334,7 @@ const AIChat = () => {
         </Card>
 
         <SheetFooter className="relative p-2 border-t flex flex-col justify-center items-center bg-clip-padding bg-zinc-50/4 backdrop-blur-[48px] border border-solid border-white/12 shadow-[rgba(0,0,0,0.02)_0px_3px_2px]">
-          {scrollToTop && messagesToShow.length > 0 && (
+          {scrollToTop && messages.length > 0 && (
             <Button
               size="lg"
               onClick={handleScrollToTop}
@@ -354,7 +345,7 @@ const AIChat = () => {
             </Button>
           )}
 
-          {scrollToLatest && messagesToShow.length > 0 && (
+          {scrollToLatest && messages.length > 0 && (
             <Button
               size="lg"
               onClick={handleScrollToLatest}
@@ -378,13 +369,7 @@ const AIChat = () => {
                   key={text}
                   variant="secondary"
                   className="h-7 whitespace-nowrap rounded-full cursor-pointer w-max pt-1 bg-theme-teal/20! dark:bg-theme-teal/40! text-black dark:text-white hover:text-black/90 hover:dark:text-white/70 transition-all duration-150 ease shadow-[0_0_4px]! shadow-theme-teal/50! hover:shadow-theme-teal!"
-                  onClick={() => {
-                    const data = new FormData();
-                    data.set("prompt", text);
-                    startTransition(() => {
-                      handleAction(data);
-                    });
-                  }}
+                  onClick={() => sendPrompt(text)}
                 >
                   {text}
                 </Badge>
@@ -398,7 +383,7 @@ const AIChat = () => {
                   id="prompt"
                   placeholder="Search within your Knowledge Base..."
                   className="h-9 text-sm focus-visible:ring-1 rounded-lg"
-                  disabled={isPending || isPendingTransition}
+                  disabled={isStreaming}
                   onChange={(e) => setIsEmpty(!e.target.value.trim())}
                   autoComplete="off"
                 />
@@ -406,10 +391,10 @@ const AIChat = () => {
 
               <Button
                 type="submit"
-                disabled={isPending || isEmpty || isPendingTransition}
+                disabled={isStreaming || isEmpty}
                 className="size-9 p-0 cursor-pointer rounded-lg bg-theme-teal! text-theme-darkred dark:text-black hover:text-zinc-600 hover:dark:text-black/70 font-bold uppercase shadow-[0_0_10px]! shadow-theme-teal/50! hover:shadow-theme-teal!"
               >
-                {isPending || isPendingTransition ? (
+                {isStreaming ? (
                   <div className="flex items-center justify-center gap-2">
                     <CustomLoading className="scale-80" />
                   </div>
@@ -418,7 +403,7 @@ const AIChat = () => {
                 )}
               </Button>
 
-              {messagesToShow.length > 0 && (
+              {messages.length > 0 && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -426,7 +411,6 @@ const AIChat = () => {
                       type="button"
                       size="icon"
                       onClick={handleClearChat}
-                      disabled={isPending || isPendingTransition}
                       className="size-8 rounded-full text-emerald-700 hover:text-red-600 dark:text-emerald-400 dark:hover:text-red-400 transition-colors cursor-pointer"
                     >
                       <TrashIcon weight="bold" className="size-4" />
