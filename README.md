@@ -4,13 +4,7 @@
 
 Inspired by Recall (getrecall.ai), Notion, and Obsidian, Second Cerebro combines a beautiful block-style editor with powerful semantic search, AI-generated insights, and active recall features — all while demonstrating real cloud and AI integration.
 
-<div style="position: relative; width: 100%; padding-bottom: 56.25%">
-<iframe src="https://www.youtube.com/watch?v=vdARdL4Sfec"
-        title="Second Cerebro Demo" frameborder="0" allowfullscreen
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        style="position: absolute; width: 100%; height: 100%;">
-</iframe>
-</div>
+<a href="https://www.youtube.com/watch?v=vdARdL4Sfec">YouTube Demo Link</a>
 
 ## ✨ Key Features
 
@@ -82,19 +76,38 @@ Perfect showcase for roles involving **Full-Stack**, **AI Engineering**, or **Cl
 
 ## 📸 Screenshots
 
-![Intro](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2020-07-47%20Second%20Cerebro.png?raw=true)
+<details>
+  <summary>Expand</summary>
 
-![Notes](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-54-22%20Second%20Cerebro.png?raw=true)
+| <h2>Landing</h2>                   |
+| ---------------------------------- |
+| ![](public/screenshots/landing.png)|
 
-![Edit](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-54-37%20Second%20Cerebro.png?raw=true)
+| <h2>Home</h2>                      |
+| ---------------------------------- |
+| ![](public/screenshots/home.png)   |
 
-![Add](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-11%20Second%20Cerebro.png?raw=true)
+| <h2>Add</h2>                       |
+| ---------------------------------- |
+| ![](public/screenshots/add.png)    |
 
-![AddPDF](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-24%20Second%20Cerebro.png?raw=true)
+| <h2>Edit</h2>                      |
+| ---------------------------------- |
+| ![](public/screenshots/edit.png)   |
 
-![AddURL](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-39%20Second%20Cerebro.png?raw=true)
+| <h2>Add PDF</h2>                   |
+| ---------------------------------- |
+| ![](public/screenshots/addpdf.png) |
 
-![AIChat](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-51%20Second%20Cerebro.png?raw=true)
+| <h2>Add URL</h2>                   |
+| ---------------------------------- |
+| ![](public/screenshots/addurl.png) |
+
+| <h2>AI Chat</h2>                   |
+| ---------------------------------- |
+| ![](public/screenshots/aichat.png) |
+
+</details>
 
 ## 🏗️ Architecture Highlights
 
