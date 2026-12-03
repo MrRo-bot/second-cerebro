@@ -4,7 +4,13 @@
 
 Inspired by Recall (getrecall.ai), Notion, and Obsidian, Second Cerebro combines a beautiful block-style editor with powerful semantic search, AI-generated insights, and active recall features — all while demonstrating real cloud and AI integration.
 
-![DEMO](https://youtu.be/vdARdL4Sfec)
+<div style="position: relative; width: 100%; padding-bottom: 56.25%">
+<iframe src="https://www.youtube.com/watch?v=vdARdL4Sfec"
+        title="Second Cerebro Demo" frameborder="0" allowfullscreen
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        style="position: absolute; width: 100%; height: 100%;">
+</iframe>
+</div>
 
 ## ✨ Key Features
 
@@ -89,7 +95,6 @@ Perfect showcase for roles involving **Full-Stack**, **AI Engineering**, or **Cl
 ![AddURL](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-39%20Second%20Cerebro.png?raw=true)
 
 ![AIChat](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-51%20Second%20Cerebro.png?raw=true)
-
 
 ## 🏗️ Architecture Highlights
 
