@@ -4,7 +4,7 @@
 
 Inspired by Recall (getrecall.ai), Notion, and Obsidian, Second Cerebro combines a beautiful block-style editor with powerful semantic search, AI-generated insights, and active recall features — all while demonstrating real cloud and AI integration.
 
-![Second Cerebro Hero]()
+![DEMO](https://youtu.be/vdARdL4Sfec)
 
 ## ✨ Key Features
 
@@ -75,6 +75,21 @@ This is not just another note-taking app. Second Cerebro demonstrates:
 Perfect showcase for roles involving **Full-Stack**, **AI Engineering**, or **Cloud-Native Development**.
 
 ## 📸 Screenshots
+
+![Intro](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2020-07-47%20Second%20Cerebro.png?raw=true)
+
+![Notes](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-54-22%20Second%20Cerebro.png?raw=true)
+
+![Edit](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-54-37%20Second%20Cerebro.png?raw=true)
+
+![Add](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-11%20Second%20Cerebro.png?raw=true)
+
+![AddPDF](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-24%20Second%20Cerebro.png?raw=true)
+
+![AddURL](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-39%20Second%20Cerebro.png?raw=true)
+
+![AIChat](https://github.com/MrRo-bot/second-cerebro/blob/main/public/screenshots/Screenshot%202026-12-03%20at%2019-55-51%20Second%20Cerebro.png?raw=true)
+
 
 ## 🏗️ Architecture Highlights
 
