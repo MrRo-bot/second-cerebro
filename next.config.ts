@@ -34,7 +34,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  productionBrowserSourceMaps: true,
+  //only for dev environment: productionBrowserSourceMaps: true,
 
   /* config options here */
   reactCompiler: true,

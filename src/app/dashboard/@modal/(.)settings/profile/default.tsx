@@ -1,3 +1,5 @@
-export const Default = () => {
+const Default = () => {
   return null
 }
+
+export default Default
