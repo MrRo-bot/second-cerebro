@@ -191,7 +191,7 @@ export const semanticSearchQuery = async (
   userID?: ObjectId,
   limit = 20,
   numCandidates = NUM_CANDIDATES,
-  embedText?:string
+  embedText?: string,
 ) => {
   const q = query.trim();
   if (!q) return [];
@@ -206,12 +206,53 @@ export const semanticSearchQuery = async (
     );
   } catch (error) {
     console.error("Embedding unavailable, using keyword search: ", error);
-    return keywordFallbackSearch(q, userID);
+    return keywordFallbackSearch(q, userID, limit);
   }
 
   const { notes } = await getCollections();
-  const pattern = escapeRegex(q);
+  const words = Array.from(new Set(q.split(/\s+/).filter(Boolean)));
+  const wordPatterns = words.map((w) => escapeRegex(w));
   const poolSize = Math.max(POOL_SIZE, limit);
+
+  const wordMatchBranches = wordPatterns.map((pattern) => ({
+    $cond: [
+      {
+        $or: [
+          {
+            $regexMatch: {
+              input: { $ifNull: ["$content", ""] },
+              regex: pattern,
+              options: "i",
+            },
+          },
+          {
+            $regexMatch: {
+              input: { $ifNull: ["$title", ""] },
+              regex: pattern,
+              options: "i",
+            },
+          },
+          {
+            $anyElementTrue: {
+              $map: {
+                input: { $ifNull: ["$tags", []] },
+                as: "tag",
+                in: {
+                  $regexMatch: {
+                    input: { $ifNull: ["$$tag", ""] },
+                    regex: pattern,
+                    options: "i",
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+      1,
+      0,
+    ],
+  }));
 
   const rows = await notes
     .aggregate([
@@ -228,46 +269,15 @@ export const semanticSearchQuery = async (
       {
         $addFields: {
           vectorScore: { $meta: "vectorSearchScore" },
-          // Binary exact-phrase match
-          keywordScore: {
-            $cond: [
-              {
-                $or: [
-                  {
-                    $regexMatch: {
-                      input: { $ifNull: ["$content", ""] },
-                      regex: pattern,
-                      options: "i",
-                    },
-                  },
-                  {
-                    $regexMatch: {
-                      input: { $ifNull: ["$title", ""] },
-                      regex: pattern,
-                      options: "i",
-                    },
-                  },
-                  {
-                    $anyElementTrue: {
-                      $map: {
-                        input: { $ifNull: ["$tags", []] },
-                        as: "tag",
-                        in: {
-                          $regexMatch: {
-                            input: { $ifNull: ["$$tag", ""] },
-                            regex: pattern,
-                            options: "i",
-                          },
-                        },
-                      },
-                    },
-                  },
-                ],
-              },
-              1,
-              0,
-            ],
-          },
+          keywordScore:
+            wordMatchBranches.length > 0
+              ? {
+                  $divide: [
+                    { $add: wordMatchBranches },
+                    wordMatchBranches.length,
+                  ],
+                }
+              : 0,
         },
       },
       { $project: { embedding: 0 } },
@@ -285,13 +295,18 @@ export const semanticSearchQuery = async (
   const hasSemanticSignal = rows.length < 5 || spread >= MIN_OUTLIER_GAP;
   const cutoff = median + spread * OUTLIER_KEEP_FRACTION;
 
-  const kept = rows.filter(
+  let kept = rows.filter(
     (r) =>
-      r.keywordScore === 1 ||
+      r.keywordScore > 0 ||
       (hasSemanticSignal && (rows.length < 5 || r.vectorScore >= cutoff)),
   );
 
-  // --- Rank: distance above the median, exact-phrase bonus, gentle recency ---
+  // Clean fallback when relevance gate filters out everything
+  if (kept.length === 0) {
+    kept = rows;
+  }
+
+  // --- Rank: distance above the median, per-word keyword match, gentle recency ---
   const now = Date.now();
   const ranked = kept
     .map((r) => {

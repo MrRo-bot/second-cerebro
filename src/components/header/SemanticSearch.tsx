@@ -46,6 +46,7 @@ import { Button } from "../ui/button";
 
 const SemanticSearch = () => {
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(searchNoteAction, undefined);
   const searchNoteRef: RefObject<HTMLFormElement | null> = useRef(null);
 
@@ -78,7 +79,7 @@ const SemanticSearch = () => {
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <div
           ref={searchButtonRef}
@@ -152,6 +153,7 @@ const SemanticSearch = () => {
                   className="relative outline-1 outline-teal-400/10 hover:outline-teal-400/30 focus-visible:outline-teal-400/30 rounded-lg px-2 py-1 cursor-pointer bg-background transition-all duration-300 ease-in-out"
                 >
                   <Link
+                  onClick={()=>setOpen(false)}
                     className="peer absolute inset-0 inline-block z-5"
                     href={`/dashboard/${note._id}`}
                   />
@@ -182,6 +184,7 @@ const SemanticSearch = () => {
           {state?.notesList && (
             <Tooltip>
               <TooltipTrigger asChild>
+                {!!state?.notesList?.length && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -189,10 +192,9 @@ const SemanticSearch = () => {
                   disabled={pending}
                   className="size-8 rounded-full text-emerald-700 hover:text-red-600 dark:text-emerald-400 dark:hover:text-red-400 transition-colors cursor-pointer"
                 >
-                  {!!state?.notesList?.length && (
                     <TrashIcon weight="bold" className="size-4" />
-                  )}
                 </Button>
+                  )}
               </TooltipTrigger>
               <TooltipContent className="z-300 flex items-center justify-center rounded-lg">
                 <p className="font-bold font-heading tracking-wider">
