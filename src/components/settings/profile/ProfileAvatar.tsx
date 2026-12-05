@@ -62,7 +62,6 @@ const ProfileAvatar = ({
 
   return (
     <div
-      onClick={() => setOpen(true)}
       className="relative mx-auto w-fit cursor-pointer"
     >
       <Avatar

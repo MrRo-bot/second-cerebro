@@ -175,6 +175,18 @@ export const FileSummaryAction = async (
   state: SummaryActionType,
   formData: FormData,
 ): Promise<SummaryActionType> => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  });
+
+  if (!session?.user?.id) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized",
+    };
+  }
+
   const file = formData.get("file");
 
   if (!(file instanceof File) || file.size === 0) {
@@ -185,18 +197,6 @@ export const FileSummaryAction = async (
     return {
       status: "error",
       message: `File size (${(file.size / 1024 / 1024).toFixed(2)}MB) exceeds the ${(MAX_FILE_SIZE / 1024 / 1024).toFixed(2)}MB limit.`,
-    };
-  }
-
-  const session = await auth.api.getSession({
-    headers: await headers(),
-    query: { disableCookieCache: true },
-  });
-
-  if (!session?.user?.id) {
-    return {
-      status: "error" as const,
-      message: "Unauthorized",
     };
   }
 

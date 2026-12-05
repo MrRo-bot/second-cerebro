@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { PROJECT_NAME } from "@/lib/constants";
 import ConnectivityProvider from "@/components/ConnectivityProvider";
+import GSAPPluginClient from "@/components/GSAPPluginClient";
 
 const orbitron = Orbitron({
   variable: "--font-orbitron",
@@ -59,7 +60,8 @@ const RootLayout = ({
           enabled this in production 
           */}
           <ConnectivityProvider>{children}</ConnectivityProvider>
-
+          {/* GSAP plugin loader */}
+          <GSAPPluginClient />
           {/* making toaster client component for using useTheme() */}
           <ToasterClient />
           {/* explicitly created toast for auth related routes */}

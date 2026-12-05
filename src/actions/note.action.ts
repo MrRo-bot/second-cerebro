@@ -5,7 +5,12 @@ import { ObjectId } from "mongodb";
 
 import { auth } from "@/lib/auth";
 import { autoTagNote, embeddingCreator, semanticSearchQuery } from "@/lib/ai";
-import { NewNoteSchema, SearchNoteSchema } from "@/lib/definitions";
+import {
+  NewNoteSchema,
+  SearchNoteSchema,
+  UpdateNoteInput,
+  UpdateNoteSchema,
+} from "@/lib/definitions";
 import { getCollections } from "@/lib/collections";
 import { cleanMarkdownForEmbedding, normalizeError } from "@/lib/utils";
 
@@ -37,6 +42,17 @@ export const addNoteAction = async (
   state: NoteActionType,
   formData: FormData,
 ) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized",
+    };
+  }
+
   const rawData = Object.fromEntries(formData.entries());
   const validatedFields = NewNoteSchema.safeParse(rawData);
 
@@ -48,23 +64,12 @@ export const addNoteAction = async (
     };
   }
 
+  const userId = safeObjectId(session.user.id);
+  if (!userId) {
+    return { status: "error" as const, message: "Invalid user ID" };
+  }
+
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user) {
-      return {
-        status: "error" as const,
-        message: "Unauthorized",
-      };
-    }
-
-    const userId = safeObjectId(session.user.id);
-    if (!userId) {
-      return { status: "error" as const, message: "Invalid user ID" };
-    }
-
     const { notes } = await getCollections();
     const { title, content, type } = validatedFields.data;
 
@@ -73,7 +78,11 @@ export const addNoteAction = async (
 
     // Independent calls, running them concurrently
     const [embedding, tags] = await Promise.all([
-      embeddingCreator(textToEmbed, DEFAULT_MATRYOSHKA_DIM, "RETRIEVAL_DOCUMENT"),
+      embeddingCreator(
+        textToEmbed,
+        DEFAULT_MATRYOSHKA_DIM,
+        "RETRIEVAL_DOCUMENT",
+      ),
       autoTagNote(title, content)
         .then((t) => normalizeTags(t).slice(0, 5))
         .catch((error) => {
@@ -122,31 +131,32 @@ export const addNoteAction = async (
  * try: IF FAILS sends error IF SUCCESS redirects to /dashboard to refresh list
  */
 export const deleteNoteAction = async (noteId: string) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized",
+    };
+  }
+
+  const userId = safeObjectId(session.user.id);
+  if (!userId) {
+    return { status: "error" as const, message: "Invalid user ID" };
+  }
+
+  const _id = safeObjectId(noteId);
+  if (!_id) {
+    return { status: "error" as const, message: "Invalid note ID" };
+  }
+
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user) {
-      return {
-        status: "error" as const,
-        message: "Unauthorized",
-      };
-    }
-
-    const userId = safeObjectId(session.user.id);
-    if (!userId) {
-      return { status: "error" as const, message: "Invalid user ID" };
-    }
-
-    const _id = safeObjectId(noteId);
-    if (!_id) {
-      return { status: "error" as const, message: "Invalid note ID" };
-    }
-
     const { notes } = await getCollections();
     const result = await notes.deleteOne({ _id, userId });
-if(result.deletedCount === 0) return {status:'error' as const, message:'Note not found'}
+    if (result.deletedCount === 0)
+      return { status: "error" as const, message: "Note not found" };
     const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
     return {
@@ -172,44 +182,54 @@ if(result.deletedCount === 0) return {status:'error' as const, message:'Note not
  * try: IF FAILS sends error IF SUCCESS redirects to /dashboard to refresh list
  */
 export const deleteMultipleNoteAction = async (noteIds: string[]) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized",
+    };
+  }
+
+  const userId = safeObjectId(session.user.id);
+  if (!userId) {
+    return { status: "error" as const, message: "Invalid user ID" };
+  }
+
+  if (!noteIds.length) {
+    return { status: "warning" as const, message: "Note ID list is empty" };
+  }
+
+  const noteIdList = noteIds.map(safeObjectId);
+
+  if (noteIdList.some((id) => id === null)) {
+    return { status: "error" as const, message: "Some note ids are invalid" };
+  }
+
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user) {
-      return {
-        status: "error" as const,
-        message: "Unauthorized",
-      };
-    }
-
-    const userId = safeObjectId(session.user.id);
-    if (!userId) {
-      return { status: "error" as const, message: "Invalid user ID" };
-    }
-
-    if (!noteIds.length) {
-      return { status: "warning" as const, message: "Note ID list is empty" };
-    }
-
-    const noteIdList = noteIds.map(safeObjectId);
-
-    if (noteIdList.some((id) => id === null)) {
-      return { status: "error" as const, message: "Some note ids are invalid" };
-    }
-
     const { notes } = await getCollections();
-    await notes.deleteMany({
+    const result = await notes.deleteMany({
       _id: { $in: noteIdList as ObjectId[] },
       userId,
     });
 
+    if (result.deletedCount === 0) {
+      return {
+        status: "error" as const,
+        message: "No matching notes found to delete",
+      };
+    }
+
     const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
+
     return {
       status: "success" as const,
-      message: "Notes deleted successfully",
+      message: result.deletedCount === 1
+          ? "Note deleted successfully"
+          : `${result.deletedCount} notes deleted successfully`,
     };
   } catch (error) {
     console.error("DELETE_NOTES_ERROR: ", error);
@@ -235,9 +255,16 @@ export const deleteMultipleNoteAction = async (noteIds: string[]) => {
  * updates the note with embedding vector IF FAILS sends error IF SUCCESS redirects to /dashboard to refresh list
  */
 
+const areTagArraysEqual = (a: string[], b: string[]): boolean => {
+  if (a.length !== b.length) return false;
+  const sortedA = [...a].sort();
+  const sortedB = [...b].sort();
+  return sortedA.every((tag, index) => tag === sortedB[index]);
+};
+
 export const updateNoteAction = async (
   noteId: string,
-  payload: { title?: string; content?: string; manualTags?: string[] },
+  payload: UpdateNoteInput,
 ) => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {
@@ -250,13 +277,22 @@ export const updateNoteAction = async (
   const _id = safeObjectId(noteId);
   if (!_id) return { status: "error" as const, message: "Invalid note ID" };
 
-  const nextTitle = payload.title?.trim();
-  const nextContent = payload.content?.trim();
-  const hasManualTags = payload.manualTags !== undefined;
+  const parsed = UpdateNoteSchema.safeParse(payload);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const isEmptyPayload =
+      payload.title === undefined &&
+      payload.content === undefined &&
+      payload.manualTags === undefined;
 
-  if (!nextTitle && !nextContent && !hasManualTags) {
-    return { status: "warning" as const, message: "No fields to update" };
+    return {
+      status: isEmptyPayload ? ("warning" as const) : ("error" as const),
+      message: firstIssue?.message ?? "Invalid input",
+    };
   }
+
+  const { title: nextTitle, content: nextContent, manualTags } = parsed.data;
+  const hasManualTags = manualTags !== undefined;
 
   try {
     const { notes } = await getCollections();
@@ -265,26 +301,32 @@ export const updateNoteAction = async (
       return { status: "error" as const, message: "Note not found" };
     }
 
-    // Compare against stored values, not just "was a field sent"
-    const titleChanged = !!nextTitle && nextTitle !== existing.title;
-    const contentChanged = !!nextContent && nextContent !== existing.content;
+    const titleChanged =
+      nextTitle !== undefined && nextTitle !== existing.title;
+    const contentChanged =
+      nextContent !== undefined && nextContent !== existing.content;
 
-    if (!titleChanged && !contentChanged && !hasManualTags) {
+    const normalizedNextTags = hasManualTags
+      ? normalizeTags(manualTags)
+      : undefined;
+    const tagsChanged =
+      normalizedNextTags !== undefined &&
+      !areTagArraysEqual(normalizedNextTags, existing.tags ?? []);
+
+    if (!titleChanged && !contentChanged && !tagsChanged) {
       return { status: "warning" as const, message: "No changes detected" };
     }
 
-    const finalTitle = titleChanged ? nextTitle! : existing.title;
-    const finalContent = contentChanged ? nextContent! : existing.content;
+    const finalTitle = titleChanged ? nextTitle : existing.title;
+    const finalContent = contentChanged ? nextContent : existing.content;
 
     const $set: Record<string, unknown> = { updatedAt: new Date() };
     if (titleChanged) $set.title = finalTitle;
     if (contentChanged) $set.content = finalContent;
 
     // Tags
-    if (hasManualTags || contentChanged) {
-      let tags = hasManualTags
-        ? normalizeTags(payload.manualTags!)
-        : existing.tags ?? [];
+    if (tagsChanged || contentChanged) {
+      let tags = normalizedNextTags ?? existing.tags ?? [];
 
       if (contentChanged) {
         try {
@@ -340,6 +382,20 @@ export const searchNoteAction = async (
   state: NoteSearchActionType,
   formData: FormData,
 ) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  });
+
+  if (!session?.user?.id) {
+    return { status: "error" as const, message: "Unauthorized" };
+  }
+
+  const userId = safeObjectId(session.user.id);
+  if (!userId) {
+    return { status: "error" as const, message: "Invalid user ID" };
+  }
+
   const queryString = formData.get("search") as string;
 
   const isClear = formData.get("clear") === "true";
@@ -364,20 +420,6 @@ export const searchNoteAction = async (
   }
 
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-      query: { disableCookieCache: true },
-    });
-
-    if (!session?.user?.id) {
-      return { status: "error" as const, message: "Unauthorized" };
-    }
-
-    const userId = safeObjectId(session.user.id);
-    if (!userId) {
-      return { status: "error" as const, message: "Invalid user ID" };
-    }
-
     const results = await semanticSearchQuery(
       validatedFields.data.queryString,
       userId,
@@ -394,7 +436,7 @@ export const searchNoteAction = async (
       _id: doc._id.toString(),
       userId: doc.userId.toString(),
       title: doc.title,
-      content: doc?.content?.slice(0,300),
+      content: doc?.content?.slice(0, 300),
       tags: doc.tags,
       createdAt: doc.createdAt?.toISOString(),
       updatedAt: doc.updatedAt?.toISOString(),
@@ -431,49 +473,52 @@ export const togglePinNoteAction = async (
   noteId: string,
   currentState: boolean,
 ) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized",
+    };
+  }
+
+  const userId = safeObjectId(session.user.id);
+  if (!userId) {
+    return { status: "error" as const, message: "Invalid user ID" };
+  }
+
+  const _id = safeObjectId(noteId);
+  if (!_id) {
+    return { status: "error" as const, message: "Invalid note ID" };
+  }
+
+  const nextPinned = !currentState;
+
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user) {
-      return {
-        status: "error" as const,
-        message: "Unauthorized",
-      };
-    }
-
-    const userId = safeObjectId(session.user.id);
-    if (!userId) {
-      return { status: "error" as const, message: "Invalid user ID" };
-    }
-
-    const _id = safeObjectId(noteId);
-    if (!_id) {
-      return { status: "error" as const, message: "Invalid note ID" };
-    }
-
     const { notes } = await getCollections();
     const result = await notes.updateOne(
       { _id, userId },
       {
         $set: {
           // adding current boolean status to pinned or not pinned
-          isPinned: !currentState,
+          isPinned: nextPinned,
           // adding date object to sort by pinned by latest
-          pinnedAt: !currentState ? new Date() : null,
+          pinnedAt: nextPinned ? new Date() : null,
         },
       },
     );
 
-    if(result.matchedCount === 0) return {status:'error' as const, message:'Note not found'}
+    if (result.matchedCount === 0)
+      return { status: "error" as const, message: "Note not found" };
 
     const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
 
     return {
       status: "success" as const,
-      message: "Note pinned",
+      message: nextPinned ? "Note pinned" : "Note unpinned",
     };
   } catch (error) {
     console.error("PINNING_NOTE_ERROR: ", error);

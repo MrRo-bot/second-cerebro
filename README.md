@@ -64,7 +64,7 @@ This is not just another note-taking app. Second Cerebro demonstrates:
 
 - Deep understanding of **modern React & Next.js** (React 19 + Next.js 16 features)
 
-- Real **AI integration** using fast, cost-effective open models (Groq + Nomic)
+- Real **AI integration** using fast, cost-effective open models (Groq + Gemini)
 
 - Production-grade **vector search** with MongoDB Atlas
 

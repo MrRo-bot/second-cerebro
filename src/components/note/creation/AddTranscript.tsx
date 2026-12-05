@@ -71,7 +71,7 @@ const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
                 </Badge>
               </FieldLabel>
               <Input
-                id="webUrl"
+                id="youtubeUrl"
                 name="youtubeUrl"
                 type="url"
                 placeholder="https://example.com/"

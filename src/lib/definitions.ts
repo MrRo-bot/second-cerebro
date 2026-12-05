@@ -46,15 +46,45 @@ export const NewNoteSchema = z.object({
   type: z.enum(["note", "pdf", "word", "web", "youtube"]),
 });
 
-// SEARCH NOTE SCHEMA
+//UPDATE NOTE SCHEMA
+export const UpdateNoteSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Title cannot be empty")
+      .max(150, "Title must be 150 characters or fewer")
+      .optional(),
+    content: z
+      .string()
+      .trim()
+      .min(1, "Content cannot be empty")
+      .max(20_000, "Content must be 20,000 characters or fewer")
+      .optional(),
+    manualTags: z
+      .array(z.string().trim().min(1).max(30))
+      .max(10, "You can add up to 10 tags")
+      .optional(),
+  })
+  .refine(
+    (data) =>
+      data.title !== undefined ||
+      data.content !== undefined ||
+      data.manualTags !== undefined,
+    { message: "No fields to update" },
+  );
+
+  
+  // SEARCH NOTE SCHEMA
 export const SearchNoteSchema = z.object({
   queryString: z // renamed from queryString for cleaner URL params
     .string()
     .min(1, "Search cannot be empty")
     .max(100, "Search exceeds maximum character limit (100)")
     .trim(),
-});
-
-export type SignupInput = z.infer<typeof SignupFormSchema>;
-export type SigninInput = z.infer<typeof SigninFormSchema>;
-export type NoteInput = z.infer<typeof NewNoteSchema>;
+  });
+  
+  export type SignupInput = z.infer<typeof SignupFormSchema>;
+  export type SigninInput = z.infer<typeof SigninFormSchema>;
+  export type NoteInput = z.infer<typeof NewNoteSchema>;
+  export type UpdateNoteInput = z.infer<typeof UpdateNoteSchema>;

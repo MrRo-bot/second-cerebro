@@ -5,13 +5,10 @@ import Link from "next/link";
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
-import { ScrollTrigger, SplitText } from "gsap/all";
+import { SplitText } from "gsap/all";
 import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 
 const Home = () => {
-    //registering GSAP plugin for global use
-  gsap.registerPlugin(useGSAP, SplitText, ScrollTrigger);
-
   const demoContainer = useRef(null);
   const navContainer = useRef(null);
   const titleContainer = useRef(null);
@@ -131,13 +128,13 @@ const Home = () => {
             Cerebro
           </Link>
           <ul className="tracking-widest text-[#151515] text-[13px] font-normal flex items-center justify-center gap-6">
-            <li className="hover:opacity-60 transition-opacity duration-200 ease cursor-pointer">
+            <li className="hover:opacity-60 transition-opacity duration-200 ease">
               PRICING
             </li>
-            <li className="hover:opacity-60 transition-opacity duration-200 ease cursor-pointer">
+            <li className="hover:opacity-60 transition-opacity duration-200 ease">
               DOCS
             </li>
-            <li className="hover:opacity-60 transition-opacity duration-200 ease cursor-pointer">
+            <li className="hover:opacity-60 transition-opacity duration-200 ease">
               FAQ
             </li>
           </ul>

@@ -12,6 +12,8 @@ const getAuthDb = async () => {
   return client.db(DB_NAME);
 };
 
+const authDb = await getAuthDb()
+
 export const auth = betterAuth({
   baseURL: {
     allowedHosts: [
@@ -22,8 +24,7 @@ export const auth = betterAuth({
     protocol: process.env.NODE_ENV === "development" ? "http" : "https",
   },
   secret: process.env.BETTER_AUTH_SECRET,
-  // Lazy database adapter so importing auth.ts does not await MongoDB at module load time
-  database: mongodbAdapter(await getAuthDb(), {
+  database: mongodbAdapter(authDb, {
     //TODO: debugLogs:false,
     //TODO: transaction:true -> Whether to execute multiple operations in a transaction.
     // Recommendation: keeping this false unless converted MongoDB deployment into a Replica Set. Standard standalone MongoDB instances do not support multi-document transactions and will throw an error if this is enabled.
@@ -66,20 +67,22 @@ export const auth = betterAuth({
       requirePassword: true,
       // Delete notes belonging to the user before removing the account
       beforeDelete: async (user) => {
-        if (!ObjectId.isValid(user.id)) {
-          throw new Error(`Invalid user ID format: ${user.id}`);
+        if (!user.id) {
+          throw new Error("Missing user ID during account deletion");
         }
 
         const { notes } = await getCollections();
-        try {
-          await notes.deleteMany({
-            userId: new ObjectId(user.id),
-          });
+        const userIdFilter = ObjectId.isValid(user.id)
+          ? { $in: [new ObjectId(user.id), user.id] }
+          : user.id;
 
-          console.log(`Successfully deleted notes for user: ${user.id}`);
-        } catch (e) {
-          console.error("Failed to delete user notes: ", e);
-          // Throwing an error to prevent the user deletion flow
+        try {
+          const result = await notes.deleteMany({ userId: userIdFilter });
+          console.log(
+            `Deleted ${result.deletedCount} notes for user: ${user.id}`
+          );
+        } catch (error) {
+          console.error("Failed to delete user notes:", error);
           throw new Error("Could not clean up user data. Deletion aborted");
         }
       },
@@ -162,6 +165,5 @@ export const auth = betterAuth({
     "http://localhost:3000",
     "https://second-cerebro.vercel.app",
     "https://*.vercel.app",
-    "https://second-cerebro-git-bugfix-aichat-mrro13ot.vercel.app/"
   ],
 });

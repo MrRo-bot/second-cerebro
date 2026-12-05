@@ -2,49 +2,50 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-const { revalidatePath } = await import("next/cache");
+import { revalidatePath } from "next/cache" ;
 
 import { auth } from "@/lib/auth";
 import { getCollections } from "@/lib/collections";
 import { ObjectId } from "mongodb";
 import { normalizeError } from "@/lib/utils";
 
-export const updateProfileImage=async(
-  imageUrl: string|undefined,
+export const updateProfileImage = async (
+  imageUrl: string | undefined,
 ): Promise<
   | { status: "success"; message: string }
   | { status: "error" | "warning"; message: string; debug?: unknown }
 > => {
-  const { users } = await getCollections();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user?.id) {
+    return { status: "error", message: "Unauthorized" };
+  }
+
+  const trimmed = imageUrl?.trim();
+  if (!trimmed) {
+    return { status: "warning", message: "Image URL is required" };
+  }
+
+  let parsed: URL;
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    parsed = new URL(trimmed);
+  } catch {
+    return { status: "error", message: "Please enter a valid URL" };
+  }
 
-    if (!session?.user?.id) {
-      return { status: "error", message: "Unauthorized" };
-    }
+  // Block javascript:, data:, file:, etc.
+  if (parsed.protocol !== "https:") {
+    return { status: "error", message: "Image URL must start with https://" };
+  }
 
-    const trimmed = imageUrl?.trim();
-    if (!trimmed) {
-      return { status: "warning", message: "Image URL is required" };
-    }
+  if (!ObjectId.isValid(session.user.id)) {
+    return { status: "error", message: "Invalid user" };
+  }
 
-    let parsed: URL;
-    try {
-      parsed = new URL(trimmed);
-    } catch {
-      return { status: "error", message: "Please enter a valid URL" };
-    }
-
-    // Block javascript:, data:, file:, etc.
-    if (parsed.protocol !== "https:") {
-      return { status: "error", message: "Image URL must start with https://" };
-    }
-
-    if (!ObjectId.isValid(session.user.id)) {
-      return { status: "error", message: "Invalid user" };
-    }
+  try {
+    const { users } = await getCollections();
 
     const result = await users.updateOne(
       { _id: new ObjectId(session.user.id) },
@@ -68,7 +69,7 @@ export const updateProfileImage=async(
       ...(process.env.NODE_ENV !== "production" && { debug: info }),
     };
   }
-}
+};
 
 /*
  * get session
