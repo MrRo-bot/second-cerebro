@@ -153,7 +153,7 @@ const SemanticSearch = () => {
                   className="relative outline-1 outline-teal-400/10 hover:outline-teal-400/30 focus-visible:outline-teal-400/30 rounded-lg px-2 py-1 cursor-pointer bg-background transition-all duration-300 ease-in-out"
                 >
                   <Link
-                  onClick={()=>setOpen(false)}
+                    onClick={() => setOpen(false)}
                     className="peer absolute inset-0 inline-block z-5"
                     href={`/dashboard/${note._id}`}
                   />
@@ -181,10 +181,9 @@ const SemanticSearch = () => {
           </div>
         </div>
         <DialogFooter>
-          {state?.notesList && (
+          {!!state?.notesList?.length && (
             <Tooltip>
               <TooltipTrigger asChild>
-                {!!state?.notesList?.length && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -192,9 +191,8 @@ const SemanticSearch = () => {
                   disabled={pending}
                   className="size-8 rounded-full text-emerald-700 hover:text-red-600 dark:text-emerald-400 dark:hover:text-red-400 transition-colors cursor-pointer"
                 >
-                    <TrashIcon weight="bold" className="size-4" />
+                  <TrashIcon weight="bold" className="size-4" />
                 </Button>
-                  )}
               </TooltipTrigger>
               <TooltipContent className="z-300 flex items-center justify-center rounded-lg">
                 <p className="font-bold font-heading tracking-wider">

@@ -66,7 +66,11 @@ const DeleteAccount = ({
     setError("");
 
     try {
-      await deleteUserAction();
+      const result = await deleteUserAction();
+      if(result?.status ==='error'){
+        setError(result.message || 'Failed to delete account. Please try again');
+        setIsLoading(false);
+      }
     } catch (error) {
       console.error("Error in deleting account: ", error);
       const info = normalizeError(error);
