@@ -53,17 +53,17 @@ export const UpdateNoteSchema = z
       .string()
       .trim()
       .min(1, "Title cannot be empty")
-      .max(150, "Title must be 150 characters or fewer")
+      .max(200, "Keep titles concise")
       .optional(),
     content: z
       .string()
       .trim()
       .min(1, "Content cannot be empty")
-      .max(20_000, "Content must be 20,000 characters or fewer")
+      .max(50_000, "Note exceeds maximum character limit (50k)")
       .optional(),
     manualTags: z
       .array(z.string().trim().min(1).max(30))
-      .max(10, "You can add up to 10 tags")
+      .max(5, "You can add up to 5 tags")
       .optional(),
   })
   .refine(
@@ -74,17 +74,16 @@ export const UpdateNoteSchema = z
     { message: "No fields to update" },
   );
 
-  
-  // SEARCH NOTE SCHEMA
+// SEARCH NOTE SCHEMA
 export const SearchNoteSchema = z.object({
   queryString: z // renamed from queryString for cleaner URL params
     .string()
     .min(1, "Search cannot be empty")
     .max(100, "Search exceeds maximum character limit (100)")
     .trim(),
-  });
-  
-  export type SignupInput = z.infer<typeof SignupFormSchema>;
-  export type SigninInput = z.infer<typeof SigninFormSchema>;
-  export type NoteInput = z.infer<typeof NewNoteSchema>;
-  export type UpdateNoteInput = z.infer<typeof UpdateNoteSchema>;
+});
+
+export type SignupInput = z.infer<typeof SignupFormSchema>;
+export type SigninInput = z.infer<typeof SigninFormSchema>;
+export type NoteInput = z.infer<typeof NewNoteSchema>;
+export type UpdateNoteInput = z.infer<typeof UpdateNoteSchema>;

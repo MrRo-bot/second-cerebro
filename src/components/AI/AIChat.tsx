@@ -151,7 +151,11 @@ const AIChat = () => {
           }
         }
       } catch (error) {
-        if (controller.signal.aborted || (error as Error)?.name === "AbortError") return;
+        if (
+          controller.signal.aborted ||
+          (error as Error)?.name === "AbortError"
+        )
+          return;
 
         console.error("AI chat error: ", error);
         renderToast({
@@ -167,8 +171,10 @@ const AIChat = () => {
             : prev;
         });
       } finally {
-        if (abortRef.current === controller) abortRef.current = null;
-        setIsStreaming(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setIsStreaming(false);
+        }
       }
     },
     [messages, isStreaming],
