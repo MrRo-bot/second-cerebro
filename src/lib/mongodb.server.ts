@@ -7,18 +7,21 @@ if (!MONGODB_URI) throw new Error("Please add your Mongo URI to .env.local");
 const uri = MONGODB_URI;
 const options = {};
 
-let client: MongoClient;
-let clientPromise: Promise<MongoClient>;
-
 // storing the mongo client in global variable so it wont be reiniliased if exists (due to HMR)
-
 const globalWithMongo = global as typeof globalThis & {
+  _mongoClient?:MongoClient;
   _mongoClientPromise?: Promise<MongoClient>;
 };
 
+let client: MongoClient;
+let clientPromise: Promise<MongoClient>;
+
 if (process.env.NODE_ENV === "development") {
+  if (!globalWithMongo._mongoClient) {
+    globalWithMongo._mongoClient = new MongoClient(uri, options);
+  }
+  client = globalWithMongo._mongoClient;
   if (!globalWithMongo._mongoClientPromise) {
-    client = new MongoClient(uri, options);
     globalWithMongo._mongoClientPromise = client.connect();
   }
   clientPromise = globalWithMongo._mongoClientPromise;
@@ -53,5 +56,5 @@ export const dbPromise: Promise<Db> = clientPromise.then(async (client) => {
   return db; // Returning the DB instance directly for easier use
 });
 
-// Exporting the client promise separately for Transactions (bulkWrite operations)
-export const mongoClientPromise = clientPromise;
+// Exporting the client separately for Transactions (bulkWrite operations)
+export const mongoClient = client;

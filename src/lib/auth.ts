@@ -3,16 +3,10 @@ import { nextCookies } from "better-auth/next-js";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { ObjectId } from "mongodb";
 
-import { mongoClientPromise } from "@/lib/mongodb.server";
+import { mongoClient } from "@/lib/mongodb.server";
 import { getCollections } from "@/lib/collections";
 import { DB_NAME, G_CLIENT_ID, G_CLIENT_SECRET } from "@/lib/constants";
 
-const getAuthDb = async () => {
-  const client = await mongoClientPromise;
-  return client.db(DB_NAME);
-};
-
-const authDb = await getAuthDb()
 
 export const auth = betterAuth({
   baseURL: {
@@ -24,7 +18,7 @@ export const auth = betterAuth({
     protocol: process.env.NODE_ENV === "development" ? "http" : "https",
   },
   secret: process.env.BETTER_AUTH_SECRET,
-  database: mongodbAdapter(authDb, {
+  database: mongodbAdapter(mongoClient.db(DB_NAME), {
     //TODO: debugLogs:false,
     //TODO: transaction:true -> Whether to execute multiple operations in a transaction.
     // Recommendation: keeping this false unless converted MongoDB deployment into a Replica Set. Standard standalone MongoDB instances do not support multi-document transactions and will throw an error if this is enabled.
