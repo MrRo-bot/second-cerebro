@@ -159,18 +159,9 @@ const UpdateNote = ({
   });
 
   return (
-    <FieldGroup>
-      <Field>
-        <input type="hidden" name="id" value={noteId} />
-        <TagsInput
-          tags={manualTags}
-          onChange={setManualTags}
-          placeholder="Add a tag and press Enter or comma"
-        />
-      </Field>
-
-      <Field className="title opacity-0">
-        <Label htmlFor="title" className="text-lg">
+    <FieldGroup className="gap-2.5">
+      <Field className="title opacity-0 gap-0">
+        <Label htmlFor="title" className="text-lg font-semibold">
           Title
         </Label>
         <Input
@@ -183,22 +174,14 @@ const UpdateNote = ({
           className="text-base! rounded-lg"
         />
       </Field>
-
-      <Field className="content opacity-0">
-        <Label className="text-lg">Content</Label>
-        {isConverting ? (
-          <div className="min-h-80 border rounded-lg flex items-center justify-center bg-muted/50">
-            Loading editor...
-          </div>
-        ) : (
-          <Tiptap
-            id="content"
-            name="content"
-            placeholder="What's on your mind?"
-            initialContent={htmlContent} // ← Pass HTML to Tiptap
-            onContentChange={setMarkdownContent} // ← Receives Markdown back
-          />
-        )}
+      
+      <Field>
+        <input type="hidden" name="id" value={noteId} />
+        <TagsInput
+          tags={manualTags}
+          onChange={setManualTags}
+          placeholder="Add a tag and press Enter or comma"
+        />
       </Field>
 
       <div className="flex justify-between items-center gap-4">
@@ -230,6 +213,24 @@ const UpdateNote = ({
           </Button>
         </div>
       </div>
+
+      <Field className="content opacity-0">
+        <Label className="text-lg sr-only">Content</Label>
+        {isConverting ? (
+          <div className="min-h-80 border rounded-lg flex items-center justify-center bg-muted/50">
+            Loading editor...
+          </div>
+        ) : (
+          <Tiptap
+            id="content"
+            name="content"
+            placeholder="What's on your mind?"
+            initialContent={htmlContent} // ← Pass HTML to Tiptap
+            onContentChange={setMarkdownContent} // ← Receives Markdown back
+          />
+        )}
+      </Field>
+
     </FieldGroup>
   );
 };

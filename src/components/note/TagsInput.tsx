@@ -41,36 +41,38 @@ export const TagsInput = ({
 
   return (
     <div className="space-y-3">
-      <Label className="text-sm">
+      <Label className="text-sm font-semibold mb-1">
         Tags <strong>(upto 5)</strong>
       </Label>
+     
+        <Input
+        className="mb-1"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          onBlur={() => addTag(inputValue)}
+          disabled={tags.length >= 5}
+        />
 
-      <Input
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        onBlur={() => addTag(inputValue)}
-        disabled={tags.length >= 5}
-      />
-
-      <div ref={tagsRef} className="flex flex-wrap gap-2 mb-2">
-        {tags.map((tag, index) => (
-          <Badge
-            className="h-auto! p-1! pt-1.25! gap-1 bg-primary/10 text-primary rounded-full text-xs"
-            key={index}
-          >
-            {capitalizeTag(tag)}
-            <Button
-              type="button"
-              onClick={() => removeTag(tag)}
-              className="cursor-pointer rounded-full transition-colors size-4! hover:bg-zinc-500!"
+        <div ref={tagsRef} className="flex flex-wrap gap-2 mb-2">
+          {tags.map((tag, index) => (
+            <Badge
+              className="h-auto! p-1! pt-1.25! gap-1 bg-primary/10 text-primary rounded-full text-xs"
+              key={index}
             >
-              <XIcon weight="bold" className="size-auto" />
-            </Button>
-          </Badge>
-        ))}
-      </div>
+              {capitalizeTag(tag)}
+              <Button
+                type="button"
+                onClick={() => removeTag(tag)}
+                className="cursor-pointer rounded-full transition-colors size-4! hover:bg-zinc-500!"
+              >
+                <XIcon weight="bold" className="size-auto" />
+              </Button>
+            </Badge>
+          ))}
+        </div>
+     
     </div>
   );
 };
