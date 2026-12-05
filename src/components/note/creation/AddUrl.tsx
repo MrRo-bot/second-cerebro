@@ -37,7 +37,10 @@ const AddUrl = ({ onSuccess }: { onSuccess: () => void }) => {
     if (state.status === "success") {
       urlRef.current?.reset();
       onSuccess();
-      router.replace("/dashboard");
+      const target = state.response?.noteId
+        ? `/dashboard/${state.response.noteId}`
+        : "/dashboard";
+      router.replace(target);
     }
 
     renderToast({

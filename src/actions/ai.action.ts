@@ -1,7 +1,6 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 
 import {
   groqClient,
@@ -144,7 +143,16 @@ export const WebSummaryAction = async (
 
     const saved = await saveSummaryAsNote(title, summary, type);
     if ("error" in saved) return saved.error;
-    noteId = saved.noteId;
+       return {
+      status: "success",
+      message: "Webpage summarized and saved!",
+      response: {
+        noteId: saved.noteId,
+        title,
+        summary,
+        content: plainText,
+      },
+    };
   } catch (error) {
     console.error("SUMMARY_ERROR: ", error);
     const info = normalizeError(error);
@@ -155,8 +163,6 @@ export const WebSummaryAction = async (
       ...(process.env.NODE_ENV !== "production" && { debug: info }),
     };
   }
-
-  redirect(`/dashboard/${noteId}`);
 };
 
 /*
@@ -244,7 +250,16 @@ export const FileSummaryAction = async (
       parsedFile.response.type,
     );
     if ("error" in saved) return saved.error;
-    noteId = saved.noteId;
+    return {
+      status: "success",
+      message: "File summarized and saved!",
+      response: {
+        noteId: saved.noteId,
+        title: parsedFile.response.title,
+        summary,
+        content: cleanedPlainText,
+      },
+    };
   } catch (error) {
     console.error("FILE_PROCESS_ERROR: ", error);
     const info = normalizeError(error);
@@ -255,8 +270,6 @@ export const FileSummaryAction = async (
       ...(process.env.NODE_ENV !== "production" && { debug: info }),
     };
   }
-
-  redirect(`/dashboard/${noteId}`);
 };
 
 /*
@@ -307,7 +320,16 @@ export const TranscriptSummaryAction = async (
 
       const saved = await saveSummaryAsNote(title, summary, type);
       if ("error" in saved) return saved.error;
-      noteId = saved.noteId;
+       return {
+        status: "success",
+        message: "Transcript summarized and saved!",
+        response: {
+          noteId: saved.noteId,
+          title,
+          summary,
+          content,
+        },
+      };
     } catch (error) {
       console.error("TRANSCRIPT_PROCESS_ERROR: ", error);
       const info = normalizeError(error);
@@ -318,8 +340,6 @@ export const TranscriptSummaryAction = async (
         // ...(process.env.NODE_ENV !== "production" && { debug: info }),
       };
     }
-
-    redirect(`/dashboard/${noteId}`);
   } else {
     return {
       status: "error" as const,

@@ -49,6 +49,7 @@ export type SummaryActionType =
       status: StatusType;
       message: string;
       response?: {
+        noteId?:string;
         title: string | null | undefined;
         summary: string;
         content: string;

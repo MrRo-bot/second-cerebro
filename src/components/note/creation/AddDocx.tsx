@@ -56,7 +56,10 @@ const AddDocx = ({ onSuccess }: { onSuccess: () => void }) => {
       setSelectedFile(null);
       if (hiddenInputRef.current) hiddenInputRef.current.value = "";
       onSuccess();
-      router.replace("/dashboard");
+       const target = state.response?.noteId
+        ? `/dashboard/${state.response.noteId}`
+        : "/dashboard";
+      router.replace(target);
     }
 
     renderToast({
