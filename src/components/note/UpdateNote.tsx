@@ -1,6 +1,6 @@
 "use client";
 
-import {  useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PenIcon } from "@phosphor-icons/react";
 import { marked } from "marked";
@@ -24,7 +24,7 @@ import Loader2 from "../Loader2";
 
 const Tiptap = dynamic(() => import("@/components/tiptap/Tiptap"), {
   ssr: false,
-  loading: () => <Loader2 text='Loading Editor...'/>,
+  loading: () => <Loader2 text="Loading Editor..." />,
 });
 
 type Props = {
@@ -49,7 +49,7 @@ const UpdateNote = ({
   const [manualTags, setManualTags] = useState(noteTags || []);
   const [isSaving, setIsSaving] = useState(false);
 
-  const router = useRouter()
+  const router = useRouter();
 
   // Converting Markdown → HTML when opens / initialMarkdown changes
   useEffect(() => {
@@ -71,9 +71,11 @@ const UpdateNote = ({
         const info = normalizeError(error);
         renderToast({
           status: "error" as const,
-          message: info.message ? "Markdown conversion failed: "+info.message : "Markdown conversion failed",
-                ...(process.env.NODE_ENV !== "production" && { debug: info }),
-              });
+          message: info.message
+            ? "Markdown conversion failed: " + info.message
+            : "Markdown conversion failed",
+          ...(process.env.NODE_ENV !== "production" && { debug: info }),
+        });
         setHtmlContent(noteContent); // fallback to raw text
       } finally {
         setIsConverting(false);
@@ -84,7 +86,8 @@ const UpdateNote = ({
   const hasChanges =
     title !== noteTitle ||
     markdownContent !== noteContent ||
-    JSON.stringify([...(manualTags ?? [])].sort()) !== JSON.stringify([...(noteTags ?? [])].sort()); //deep comparison of array
+    JSON.stringify([...(manualTags ?? [])].sort()) !==
+      JSON.stringify([...(noteTags ?? [])].sort()); //deep comparison of array
 
   const handleUpdate = async () => {
     setIsSaving(true);
@@ -98,7 +101,10 @@ const UpdateNote = ({
     if (title !== noteTitle) updatePayload.title = title;
     if (markdownContent !== noteContent)
       updatePayload.content = markdownContent;
-    if (JSON.stringify([...(manualTags ?? [])].sort()) !== JSON.stringify([...(noteTags ?? [])].sort()))
+    if (
+      JSON.stringify([...(manualTags ?? [])].sort()) !==
+      JSON.stringify([...(noteTags ?? [])].sort())
+    )
       updatePayload.manualTags = manualTags;
 
     try {
@@ -109,35 +115,29 @@ const UpdateNote = ({
           status: state.status,
           message: state.message,
         });
-      if(state?.status === 'success') router.replace("/dashboard");
+        if (state?.status === "success") router.replace("/dashboard");
       }
     } finally {
       setIsSaving(false);
     }
   };
 
-  //title fade in animation
   useGSAP(() => {
+    //title fade in animation
     gsap.to(".title", {
       opacity: 1,
       duration: 0.8,
       ease: "power3.out",
       delay: 0.4,
     });
-  });
-
-  //content fade in animation
-  useGSAP(() => {
+    //content fade in animation
     gsap.to(".content", {
       opacity: 1,
       duration: 0.8,
       ease: "power3.out",
       delay: 0.6,
     });
-  });
-
-  //edited datestamp slide in left animation
-  useGSAP(() => {
+    //edited datestamp slide in left animation
     gsap.to(".editedAt", {
       opacity: 1,
       x: 0,
@@ -145,10 +145,7 @@ const UpdateNote = ({
       ease: "power3.out",
       delay: 0.8,
     });
-  });
-
-  //button slide in right animation
-  useGSAP(() => {
+    //button slide in right animation
     gsap.to(".button", {
       opacity: 1,
       x: 0,
@@ -156,7 +153,7 @@ const UpdateNote = ({
       ease: "power3.out",
       delay: 1,
     });
-  });
+  }, []);
 
   return (
     <FieldGroup className="gap-2.5">
@@ -174,7 +171,7 @@ const UpdateNote = ({
           className="text-base! rounded-lg"
         />
       </Field>
-      
+
       <Field>
         <input type="hidden" name="id" value={noteId} />
         <TagsInput
@@ -187,7 +184,9 @@ const UpdateNote = ({
       <div className="flex justify-between items-center gap-4">
         <div className="editedAt opacity-0 -translate-x-10 text-sm text-slate-500">
           {noteUpdatedAt && (
-            <p suppressHydrationWarning>Edited: {formatRelative(new Date(noteUpdatedAt), new Date())}</p>
+            <p suppressHydrationWarning>
+              Edited: {formatRelative(new Date(noteUpdatedAt), new Date())}
+            </p>
           )}
         </div>
 
@@ -230,7 +229,6 @@ const UpdateNote = ({
           />
         )}
       </Field>
-
     </FieldGroup>
   );
 };

@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { ObjectId } from "mongodb";
 
 import { auth } from "@/lib/auth";
@@ -106,7 +107,6 @@ export const addNoteAction = async (
       type,
     });
 
-    const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
     return {
       status: "success" as const,
@@ -157,7 +157,7 @@ export const deleteNoteAction = async (noteId: string) => {
     const result = await notes.deleteOne({ _id, userId });
     if (result.deletedCount === 0)
       return { status: "error" as const, message: "Note not found" };
-    const { revalidatePath } = await import("next/cache");
+
     revalidatePath("/dashboard");
     return {
       status: "success" as const,
@@ -222,12 +222,12 @@ export const deleteMultipleNoteAction = async (noteIds: string[]) => {
       };
     }
 
-    const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
 
     return {
       status: "success" as const,
-      message: result.deletedCount === 1
+      message:
+        result.deletedCount === 1
           ? "Note deleted successfully"
           : `${result.deletedCount} notes deleted successfully`,
     };
@@ -352,7 +352,6 @@ export const updateNoteAction = async (
 
     await notes.updateOne({ _id, userId }, { $set });
 
-    const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
 
     return { status: "success" as const, message: "Note updated successfully" };
@@ -513,7 +512,6 @@ export const togglePinNoteAction = async (
     if (result.matchedCount === 0)
       return { status: "error" as const, message: "Note not found" };
 
-    const { revalidatePath } = await import("next/cache");
     revalidatePath("/dashboard");
 
     return {

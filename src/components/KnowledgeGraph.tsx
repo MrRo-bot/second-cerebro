@@ -49,7 +49,7 @@ const KnowledgeGraph = ({ graphData }: { graphData: GraphData }) => {
 
   const fgRef = useRef<ForceGraphMethods | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
-  const bloomInitialized = useRef(false);
+  const bloomPassRef = useRef<UnrealBloomPass|null>(null);
 
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
@@ -81,25 +81,26 @@ const KnowledgeGraph = ({ graphData }: { graphData: GraphData }) => {
     }
   }, [graphData]);
 
-  // bloom effect (dark mode only, added once)
+  // bloom effect
   useEffect(() => {
     const timeout = setTimeout(() => {
-      if (
-        fgRef.current &&
-        !bloomInitialized.current &&
-        resolvedTheme === "dark"
-      ) {
+      if (!fgRef.current) return;
+
+      if (!bloomPassRef.current) {
         const composer = fgRef.current.postProcessingComposer();
-        const bloomPass = new UnrealBloomPass(
+        const pass = new UnrealBloomPass(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
           0.5,
           0.3,
           0,
         );
-        composer.addPass(bloomPass);
-        bloomInitialized.current = true;
+        composer.addPass(pass);
+        bloomPassRef.current = pass;
       }
+
+      bloomPassRef.current.enabled = resolvedTheme === "dark";
     }, 1000);
+
     return () => clearTimeout(timeout);
   }, [resolvedTheme]);
 

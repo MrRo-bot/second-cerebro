@@ -67,7 +67,7 @@ const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
         {process.env.NODE_ENV === "development" ? (
           <Form ref={videoUrlRef} action={action}>
             <Field>
-              <FieldLabel htmlFor="webUrl">
+              <FieldLabel htmlFor="youtubeUrl">
                 YouTube URL
                 <Badge variant="secondary" className="ml-auto rounded-lg pt-1">
                   Beta
