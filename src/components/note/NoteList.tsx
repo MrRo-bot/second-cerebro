@@ -72,6 +72,7 @@ const NoteList = ({
   const [selectionList, setSelectionList] = useState<string[]>([]);
   const [filter, setFilter] = useState<string>("Last Updated");
   const [search, setSearch] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [optimisticNotes, addOptimisticNote] = useOptimistic(
     list,
@@ -219,36 +220,28 @@ const NoteList = ({
 
                       <Button
                         type="button"
+                        disabled={isDeleting}
                         className="cursor-pointer rounded-lg"
                         variant="destructive"
                         onClick={async () => {
-                          const state =
-                            await deleteMultipleNoteAction(selectionList);
-
-                          if (state?.message && state?.status !== "success") {
-                            console.error(
-                              "Error deleting notes",
-                              JSON.stringify(state),
-                            );
+                          setIsDeleting(true);
+                          try {
+                            const state =
+                              await deleteMultipleNoteAction(selectionList);
                             renderToast({
                               status: state?.status,
                               message: state?.message,
                             });
-                          } else {
-                            console.log(
-                              "Deleted Successfully",
-                              JSON.stringify(state),
-                            );
-                            renderToast({
-                              status: state?.status,
-                              message: state?.message,
-                            });
+                            if (state?.status === "success") {
+                              setSelectionList([]);
+                            }
+                          } finally {
+                            setIsDeleting(false);
                           }
-                          setSelectionList([]);
                         }}
                       >
                         <TrashIcon weight="bold" className="size-5" /> Yes,
-                        Delete
+                        {isDeleting ? "Deleting..." : "Yes, Delete"}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
@@ -393,9 +386,11 @@ const NoteList = ({
                 />
               ))}
             </div>
-            <h2 className="font-heading text-xl text-primary font-black col-start-1 -col-end-1 tracking-widest">
-              Other Notes
-            </h2>
+            {pinnedNotes.length > 0 && otherNotes.length > 0 && (
+              <h2 className="font-heading text-xl text-primary font-black col-start-1 -col-end-1 tracking-widest">
+                Other Notes
+              </h2>
+            )}
           </>
         )}
 
@@ -419,9 +414,15 @@ const NoteList = ({
         {sortedAndFilteredNotes.length === 0 && (
           <div className="col-start-1 -col-end-1">
             <EmptyPlaceholder
-              type="note"
-              title="NO NOTES YET"
-              description="You haven't created any notes yet, Get started by creating your first note"
+              type={list.length === 0 ? "note" : "search"}
+              title={
+                list.length === 0 ? "No Notes YET!!!" : "No Matching Notes"
+              }
+              description={
+                list.length === 0
+                  ? "You haven't created any notes yet, Get started by creating your first note"
+                  : "Try clearing one or more category filters"
+              }
             />
           </div>
         )}

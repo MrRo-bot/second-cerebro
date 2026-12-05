@@ -1,6 +1,6 @@
 "use client";
 
-import { useImperativeHandle, useState, useEffect } from "react";
+import { useImperativeHandle, useState, useEffect, useRef } from "react";
 import { useEditor, EditorContent, useEditorState } from "@tiptap/react";
 import { UndoRedo } from "@tiptap/extensions";
 // import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
@@ -35,6 +35,7 @@ const Tiptap = ({
   onContentChange,
 }: TiptapPropsType) => {
   const [content, setContent] = useState(initialContent);
+  const contentRef = useRef(initialContent);
 
   //TODO: configurable option
   const editor = useEditor({
@@ -62,6 +63,7 @@ const Tiptap = ({
       const html = editor.getHTML();
       // Only convert if there is content to save performance
       const markdown = html === "<p></p>" ? "" : turndown.turndown(html);
+      contentRef.current = markdown;
       setContent(markdown);
       onContentChange?.(markdown); // notifying parent
     },
@@ -105,9 +107,12 @@ const Tiptap = ({
     () => ({
       clearContent: () => {
         editor?.commands.setContent("");
+        contentRef.current = "";
+        setContent("");
+        onContentChange?.("");
       },
       getMarkdown: () => {
-        return content; // Helpful if i need the value outside of FormData
+        return contentRef.current; // Helpful if i need the value outside of FormData
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

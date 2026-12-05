@@ -18,8 +18,10 @@ import {
 import { renderToast } from "@/lib/utils";
 
 import { deleteNoteAction } from "@/actions/note.action";
+import { useState } from "react";
 
 const DeleteNote = ({ id }: { id: string }) => {
+  const [isDeleting, setIsDeleting] = useState(false)
   const router  = useRouter()
   return (
     <Dialog>
@@ -46,19 +48,26 @@ const DeleteNote = ({ id }: { id: string }) => {
             </Button>
           </DialogClose>
           <Button
+          disabled={isDeleting}
             className="cursor-pointer rounded-lg"
             onClick={async () => {
-              const action = await deleteNoteAction(id);
-              if (action)
-                renderToast({
-                  status: action?.status,
-                  message: action?.message,
-                });
-             if(action?.status === 'success') router.replace("/dashboard");
+              setIsDeleting(true);
+              try {
+                const action = await deleteNoteAction(id);
+                if (action) {
+                  renderToast({
+                    status: action.status,
+                    message: action.message,
+                  });
+                }
+                if (action?.status === "success") router.replace("/dashboard");
+              } finally {
+                setIsDeleting(false);
+              }
             }}
             variant="destructive"
           >
-            <TrashIcon weight="bold" className="size-4" /> Yes Delete
+            <TrashIcon weight="bold" className="size-4" /> {isDeleting ? "Deleting..." : "Yes, Delete"}
           </Button>
         </DialogFooter>
       </DialogContent>
