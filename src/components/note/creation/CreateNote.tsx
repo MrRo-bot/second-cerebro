@@ -93,16 +93,16 @@ const CreateNote = () => {
             <AddEmpty onSuccess={() => setOpen(false)}/>
           </TabsContent>
           <TabsContent value="url">
-            <AddUrl />
+            <AddUrl onSuccess={() => setOpen(false)}/>
           </TabsContent>
           <TabsContent value="pdf">
-            <AddPdf />
+            <AddPdf onSuccess={() => setOpen(false)}/>
           </TabsContent>
           <TabsContent value="docx">
-            <AddDocx />
+            <AddDocx onSuccess={() => setOpen(false)}/>
           </TabsContent>
           <TabsContent value="transcript">
-            <AddTranscript />
+            <AddTranscript onSuccess={() => setOpen(false)}/>
           </TabsContent>
         </Tabs>
       </DialogContent>

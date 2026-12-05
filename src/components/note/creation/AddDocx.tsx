@@ -34,10 +34,12 @@ import { cn } from "@/lib/utils";
 import { renderToast } from "@/lib/utils";
 
 import { FileSummaryAction } from "@/actions/ai.action";
+import { useRouter } from "next/navigation";
 
-const AddDocx = () => {
+const AddDocx = ({ onSuccess }: { onSuccess: () => void }) => {
   const [state, action, pending] = useActionState(FileSummaryAction, undefined);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const router = useRouter()
 
   const fileCardRef = useRef<HTMLDivElement>(null);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
@@ -49,10 +51,19 @@ const AddDocx = () => {
       console.error("Doc summary failed: ", JSON.stringify(state));
     }
 
+    // Reset form after successful submission
+    if (state.status === "success") {
+      setSelectedFile(null);
+      if (hiddenInputRef.current) hiddenInputRef.current.value = "";
+      onSuccess();
+      router.replace("/dashboard");
+    }
+
     renderToast({
       status: state.status,
       message: state.message,
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

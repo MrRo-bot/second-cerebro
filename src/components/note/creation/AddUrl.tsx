@@ -1,7 +1,7 @@
 "use client";
 
 import Form from "next/form";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import {
   Card,
@@ -19,9 +19,12 @@ import { renderToast } from "@/lib/utils";
 
 import { WebSummaryAction } from "@/actions/ai.action";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
-const AddUrl = () => {
+const AddUrl = ({ onSuccess }: { onSuccess: () => void }) => {
   const [state, action, pending] = useActionState(WebSummaryAction, undefined);
+  const router = useRouter();
+  const urlRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!state) return;
@@ -30,10 +33,18 @@ const AddUrl = () => {
       console.error("Web summary failed: ", JSON.stringify(state));
     }
 
+    // Reset form after successful submission
+    if (state.status === "success") {
+      urlRef.current?.reset();
+      onSuccess();
+      router.replace("/dashboard");
+    }
+
     renderToast({
       status: state.status,
       message: state.message,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   return (
@@ -46,7 +57,7 @@ const AddUrl = () => {
         </CardDescription>
       </CardHeader>
       <CardContent className="text-muted-foreground">
-        <Form action={action}>
+        <Form ref={urlRef} action={action}>
           <Field>
             <FieldLabel htmlFor="webUrl">
               Webpage URL

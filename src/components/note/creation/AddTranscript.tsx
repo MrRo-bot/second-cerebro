@@ -1,7 +1,7 @@
 "use client";
 
 import Form from "next/form";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import {
   Card,
@@ -20,12 +20,16 @@ import { renderToast } from "@/lib/utils";
 import { TranscriptSummaryAction } from "@/actions/ai.action";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
-const AddTranscript = () => {
+const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
   const [state, action, pending] = useActionState(
     TranscriptSummaryAction,
     undefined,
   );
+  const router = useRouter()
+
+    const videoUrlRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!state) return;
@@ -34,10 +38,18 @@ const AddTranscript = () => {
       console.error("Transcript failed: ", JSON.stringify(state));
     }
 
+        // Reset form after successful submission
+    if (state.status === "success") {
+      videoUrlRef.current?.reset();
+      onSuccess();
+      router.replace("/dashboard");
+    }
+
     renderToast({
       status: state.status,
       message: state.message,
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   return (
@@ -50,7 +62,7 @@ const AddTranscript = () => {
       </CardHeader>
       <CardContent className="text-muted-foreground">
         {process.env.NODE_ENV === "development" ? (
-          <Form action={action}>
+          <Form ref={videoUrlRef} action={action}>
             <Field>
               <FieldLabel htmlFor="webUrl">
                 YouTube URL
