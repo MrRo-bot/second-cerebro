@@ -1,16 +1,13 @@
 "use server";
 
-import { ObjectId } from "mongodb";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createStreamableValue } from "@ai-sdk/rsc";
 
 import {
   groqClient,
   parseLocalFile,
   parseTranscript,
   parseWebPage,
-  semanticSearchQuery,
 } from "@/lib/ai";
 import { auth } from "@/lib/auth";
 import {
@@ -19,10 +16,7 @@ import {
   SUMMARY_CONFIG,
 } from "@/lib/constants";
 import {
-  buildContextWithinBudget,
-  buildSystemPrompt,
   enforceTokenBudget,
-  estimateTokens,
   getPromptForProcessing,
   normalizeError,
 } from "@/lib/utils";
@@ -30,16 +24,8 @@ import { fetchSafeWebPageHtml } from "@/lib/web-safe-parse";
 
 import { addNoteAction } from "./note.action";
 
-import { ChatHistoryItem, ContentType, SummaryActionType } from "@/types/ai";
-import { NoteActionType, NoteType } from "@/types/note";
-
-// ---- RAG token budget (Groq TPM limit covers prompt + completion) ----
-const RAG_TPM_LIMIT = 8000;
-const RAG_COMPLETION_TOKENS = 1200;
-const RAG_SYSTEM_OVERHEAD_TOKENS = 150; // system prompt wrapper + message framing
-const RAG_HISTORY_MESSAGES = 6;
-const RAG_MAX_PROMPT_CHARS = 2000;
-const MAX_HISTORY_CHARS = 1500;
+import { ContentType, SummaryActionType } from "@/types/ai";
+import { NoteActionType } from "@/types/note";
 
 // ---- summarizing helper ----
 const summarizeContent = (
@@ -89,140 +75,6 @@ const saveSummaryAsNote = async (
       message: result.message || "Summary created but failed to save note",
     },
   };
-};
-
-//sanitize chat history whether frontend sends it or not
-const sanitizeHistory = (raw: unknown): ChatHistoryItem[] => {
-  if (!Array.isArray(raw)) return [];
-
-  return raw
-    .filter(
-      (m): m is ChatHistoryItem =>
-        !!m &&
-        (m.role === "user" || m.role === "assistant") &&
-        typeof m.content === "string" &&
-        m.content.trim().length > 0,
-    )
-    .slice(-RAG_HISTORY_MESSAGES) // set RAG_HISTORY_MESSAGES = 4
-    .map((m) => ({
-      role: m.role,
-      content: m.content.slice(0, MAX_HISTORY_CHARS),
-    }));
-};
-
-/*
- * AI RAG action:
- * gets formData, preserves chat history
- * authenticates, retrieves relevant notes
- * builds context within the token budget (history + prompt + completion reserved)
- * streams the Groq response; errors inside the stream surface via stream.error
- */
-export const AIRagAction = async (rawPrompt: string, rawHistory: unknown) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-    query: { disableCookieCache: true },
-  });
-
-  if (!session?.user?.id) {
-    return { status: "error" as const, message: "Unauthorized" };
-  }
-
-  const prompt = String(rawPrompt ?? "")
-    .trim()
-    .slice(0, RAG_MAX_PROMPT_CHARS);
-
-  if (!prompt) {
-    return { status: "warning" as const, message: "Prompt is required" };
-  }
-
-  const history = sanitizeHistory(rawHistory);
-
-  try {
-    const userId = new ObjectId(session.user.id);
-
-    // Follow-ups ("what about the second one?") mean nothing alone, so embed
-    // the previous user message together with the new prompt.
-    // Keyword matching still uses only the current prompt (see ai.ts).
-    const lastUser = [...history].reverse().find((m) => m.role === "user");
-    const embedText = lastUser
-      ? `${lastUser.content}\n${prompt}`.slice(0, 2000)
-      : prompt;
-
-    const notesList = await semanticSearchQuery(
-      prompt,
-      userId,
-      10,
-      100,
-      embedText,
-    );
-
-    const historyTokens = history.reduce(
-      (total, msg) => total + estimateTokens(msg.content),
-      0,
-    );
-
-    const contextBudget = Math.max(
-      RAG_TPM_LIMIT -
-        RAG_COMPLETION_TOKENS -
-        RAG_SYSTEM_OVERHEAD_TOKENS -
-        historyTokens -
-        estimateTokens(prompt),
-      0,
-    );
-
-    const context = buildContextWithinBudget(
-      notesList as NoteType[],
-      contextBudget,
-    );
-
-    const stream = createStreamableValue("");
-
-    // Fire-and-forget: the action returns the stream immediately.
-    // try/catch MUST live inside, otherwise rejections are never caught.
-    void (async () => {
-      try {
-        const rawStream = await groqClient.chat.completions.create({
-          messages: [
-            { role: "system", content: buildSystemPrompt(context) },
-            ...history,
-            { role: "user", content: prompt },
-          ],
-          model: GROQ_CHAT_MODEL,
-          stream: true,
-          max_completion_tokens: RAG_COMPLETION_TOKENS,
-          temperature: 0.6,
-          reasoning_effort: "low",
-        });
-
-        for await (const chunk of rawStream) {
-          const delta = chunk.choices[0]?.delta?.content;
-          if (delta) stream.append(delta); // send only the new text
-        }
-        stream.done();
-      } catch (error) {
-        console.error("CHAT_STREAM_ERROR: ", error);
-        const info = normalizeError(error);
-        stream.error(new Error(info.message || "Chat stream failed"));
-      }
-    })();
-
-    // The stream goes back as the RETURN VALUE only.
-    // It is never stored in React state, so it is never sent back as an arg.
-    return {
-      status: "success" as const,
-      message: "Success",
-      stream: stream.value,
-    };
-  } catch (error) {
-    console.error("RAG_ACTION_ERROR: ", error);
-    const info = normalizeError(error);
-
-    return {
-      status: "error" as const,
-      message: info.message || "Chat failed",
-      ...(process.env.NODE_ENV !== "production" && { debug: info }),
-    };
-  }
 };
 
 /*
@@ -468,8 +320,10 @@ export const TranscriptSummaryAction = async (
     }
 
     redirect(`/dashboard/${noteId}`);
-  }
-  else{
-    return {status:'error' as const, message:'Transcript summarization is disabled in production'}
+  } else {
+    return {
+      status: "error" as const,
+      message: "Transcript summarization is disabled in production",
+    };
   }
 };

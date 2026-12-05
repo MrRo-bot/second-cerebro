@@ -37,16 +37,9 @@ import CustomLoading from "@/components/CustomLoading";
 import Loader2 from "@/components/Loader2";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 
-import { readStreamableValue } from "@ai-sdk/rsc";
-import { AIRagAction } from "@/actions/ai.action";
-
 import { useSession } from "@/lib/auth-client";
 import { copyToClipboard, promptSuggestions, renderToast } from "@/lib/utils";
-
-type ChatMessage = {
-  role: "user" | "assistant";
-  content: string; // always a plain string, never a stream object
-};
+import { ChatHistoryItem } from "@/types/ai";
 
 // Free-tier friendly: only the last few messages are sent as context
 const HISTORY_MESSAGES_TO_SEND = 4;
@@ -61,14 +54,14 @@ const AIChat = () => {
 
   const { data: session, isPending: isSessionPending } = useSession();
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatHistoryItem[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
   const [scrollToTop, setScrollToTop] = useState(false);
   const [scrollToLatest, setScrollToLatest] = useState(false);
 
   const getViewport = useCallback(
-    () => scrollRef.current?.querySelector<HTMLElement>(VIEWPORT_SELECTOR),
+    () => scrollRef.current?.querySelector(VIEWPORT_SELECTOR),
     [],
   );
 
@@ -84,7 +77,7 @@ const AIChat = () => {
 
   const sendPrompt = useCallback(
     async (rawPrompt: string) => {
-      const prompt = rawPrompt.trim();
+      const prompt = String(rawPrompt ?? "").trim();
       if (!prompt || isStreaming) return;
 
       // History = last few finished messages (placeholders are empty, so skipped)
@@ -104,41 +97,66 @@ const AIChat = () => {
       abortRef.current = controller;
 
       try {
-        // Plain strings in, stream out. The stream is never put in state.
-        const result = await AIRagAction(prompt, history);
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, history }),
+          signal: controller.signal,
+        });
 
-        if (result.status !== "success" || !("stream" in result)) {
-          throw new Error(result.message || "Chat failed");
+        if (controller.signal.aborted) return;
+
+        if (!response.ok) {
+          let errMsg = "Chat failed";
+          try {
+            const errData = await response.json();
+            if (errData?.message) errMsg = errData.message;
+          } catch {
+            // Non-JSON error body
+          }
+          throw new Error(errMsg);
         }
 
+        if (!response.body) {
+          throw new Error("Response stream is unavailable");
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
         let full = "";
 
-        for await (const chunk of readStreamableValue(result.stream)) {
-          if (controller.signal.aborted) break; // Clear Chat / unmount
-          if (typeof chunk !== "string") continue;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (controller.signal.aborted) {
+            await reader.cancel().catch(() => {});
+            break;
+          }
+          if (done) break;
 
-          full = chunk; // readStreamableValue yields the accumulated text
+          full += decoder.decode(value, { stream: true });
 
           // Only replace the last (assistant) message
           setMessages((prev) => {
+            if (controller.signal.aborted || prev.length === 0) return prev;
             const next = prev.slice();
             next[next.length - 1] = { role: "assistant", content: full };
             return next;
           });
         }
 
-        if (controller.signal.aborted) return;
-
-        if (!full.trim()) {
-          throw new Error("The assistant returned an empty response");
+        if (!controller.signal.aborted) {
+          full += decoder.decode();
+          if (!full.trim()) {
+            throw new Error("The assistant returned an empty response");
+          }
         }
       } catch (error) {
-        if ((error as Error).name === "AbortError") return;
+        if (controller.signal.aborted || (error as Error)?.name === "AbortError") return;
 
         console.error("AI chat error: ", error);
         renderToast({
           status: "error",
-          message: (error as Error).message || "Chat failed",
+          message: (error as Error)?.message || "Chat failed",
         });
 
         // Drop the assistant bubble if nothing was received
@@ -157,7 +175,7 @@ const AIChat = () => {
   );
 
   const handleAction = async (formData: FormData) => {
-    const msg = (formData.get("prompt") as string)?.trim();
+    const msg = formData.get("prompt")?.toString().trim();
     if (!msg) return;
 
     formRef.current?.reset();
