@@ -76,6 +76,10 @@ export async function POST(req: Request) {
     }
 
     const history = sanitizeHistory(body.history);
+
+    if (!ObjectId.isValid(session.user.id)) {
+      return NextResponse.json({ message: "Invalid user ID" }, { status: 400 });
+    }
     const userId = new ObjectId(session.user.id);
 
     const lastUser = [...history].reverse().find((m) => m.role === "user");

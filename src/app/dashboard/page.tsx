@@ -19,7 +19,7 @@ const Dashboard = async () => {
     query: { disableCookieCache: true },
   });
   
-  if (!session?.user) {
+  if (!session?.user?.id || !ObjectId.isValid(session.user.id)) {
     // Note: Server Components cannot mutate response cookies directly;
     // ensuring proxy/middleware clears session cookies on redirect (from previous step)
     // and that no client component inside /dashboard calls router.refresh() on auth error.

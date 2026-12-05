@@ -71,7 +71,7 @@ const Profile = ({ onClose }: ActiveSessionProps) => {
           {/* username */}
           <Username mySession={mySession} />
           {/* password */}
-          <Password />
+          {userAccount?.providerId ===  'credential' && <Password />}
 
           <h3 className="text-left font-heading font-semibold text-sm -mb-3 mt-3 w-full">
             Private Info

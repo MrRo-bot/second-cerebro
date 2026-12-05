@@ -21,8 +21,8 @@ const Graph = async () => {
     query: { disableCookieCache: true },
   });
 
-  if (!session?.user) {
-    redirect("/login?message=Session%20Error&type=error");
+  if (!session?.user?.id || !ObjectId.isValid(session.user.id)) {
+    redirect("/login?message=Session%20expired.%20Please%20login%20again&type=error");
   }
   
   const { notes } = await getCollections();

@@ -12,9 +12,10 @@ const useKeyshortcut = (
 ) => {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      const isTyping = ["INPUT", "TEXTAREA"].includes(
-        document.activeElement?.tagName || "",
-      );
+       const active = document.activeElement as HTMLElement | null;
+      const isTyping =
+        ["INPUT", "TEXTAREA"].includes(active?.tagName || "") ||
+        Boolean(active?.isContentEditable);
       if (isTyping) return;
 
       const targetKey = config.key.toLowerCase();

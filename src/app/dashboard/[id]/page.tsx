@@ -27,8 +27,8 @@ const NotePage = async ({ params }: { params: Promise<{ id: string }> }) => {
     query: { disableCookieCache: true },
   });
   
-  if (!session?.user) {
-    redirect("/login?message=Unauthorized&type=error");
+  if (!session?.user?.id || !ObjectId.isValid(session.user.id)) {
+     redirect("/login?message=Session%20expired.%20Please%20login%20again&type=error");
   }
   
   // Fetching note (only user's own note)
