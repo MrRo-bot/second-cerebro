@@ -248,3 +248,9 @@ export const runUpdate = async <T extends { error: unknown }>(
     return false;
   }
 };
+
+export const formatTimestamp = (timestamp: number) =>
+  new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(timestamp));

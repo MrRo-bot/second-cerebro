@@ -128,8 +128,6 @@ export const WebSummaryAction = async (
     return { status: "error", message: "Web page parsing response error" };
   }
 
-  let noteId: string;
-
   try {
     const summaryObject = await summarizeContent(type, title, plainText);
     const summary = summaryObject.choices[0]?.message?.content?.trim();
@@ -205,8 +203,6 @@ export const FileSummaryAction = async (
       message: `File size (${(file.size / 1024 / 1024).toFixed(2)}MB) exceeds the ${(MAX_FILE_SIZE / 1024 / 1024).toFixed(2)}MB limit.`,
     };
   }
-
-  let noteId: string;
 
   try {
     const parsedFile = await parseLocalFile(file);

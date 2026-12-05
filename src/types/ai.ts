@@ -1,10 +1,5 @@
 import { StatusType } from "@/types/types";
 
-export type ChatHistoryItem = {
-        role: "user" | "assistant" | "system";
-        content: string;
-}
-
 export type AIRagActionType =
   | {
       status: StatusType;
@@ -12,6 +7,17 @@ export type AIRagActionType =
       response: ChatHistoryItem[];
     }
   | undefined;
+
+export type ChatHistoryItem = {
+  role: "user" | "assistant" | "system";
+  content: string;
+};
+
+// Stored in React state for rendering
+export type UIChatMessage = ChatHistoryItem & {
+  id: string;
+  createdAt: number; // Store as Unix timestamp (Date.now()) so it stays serializable
+};
 
 export type ParseWebPageType = {
   status: StatusType;
@@ -49,7 +55,7 @@ export type SummaryActionType =
       status: StatusType;
       message: string;
       response?: {
-        noteId?:string;
+        noteId?: string;
         title: string | null | undefined;
         summary: string;
         content: string;

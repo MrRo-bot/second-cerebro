@@ -38,8 +38,13 @@ import Loader2 from "@/components/Loader2";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 
 import { useSession } from "@/lib/auth-client";
-import { copyToClipboard, promptSuggestions, renderToast } from "@/lib/utils";
-import { ChatHistoryItem } from "@/types/ai";
+import {
+  copyToClipboard,
+  formatTimestamp,
+  promptSuggestions,
+  renderToast,
+} from "@/lib/utils";
+import { UIChatMessage } from "@/types/ai";
 
 // Free-tier friendly: only the last few messages are sent as context
 const HISTORY_MESSAGES_TO_SEND = 4;
@@ -54,7 +59,7 @@ const AIChat = () => {
 
   const { data: session, isPending: isSessionPending } = useSession();
 
-  const [messages, setMessages] = useState<ChatHistoryItem[]>([]);
+  const [messages, setMessages] = useState<UIChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
   const [scrollToTop, setScrollToTop] = useState(false);
@@ -83,14 +88,24 @@ const AIChat = () => {
       // History = last few finished messages (placeholders are empty, so skipped)
       const history = messages
         .filter((m) => m.content.trim().length > 0)
-        .slice(-HISTORY_MESSAGES_TO_SEND);
+        .slice(-HISTORY_MESSAGES_TO_SEND)
+        .map(({ role, content }) => ({ role, content }));
 
+      const now = Date.now();
+      const userMsg: UIChatMessage = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content: prompt,
+        createdAt: now,
+      };
+      const assistantMsg: UIChatMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: "", // empty = "searching" state
+        createdAt: now,
+      };
       isAtBottom.current = true;
-      setMessages((prev) => [
-        ...prev,
-        { role: "user", content: prompt },
-        { role: "assistant", content: "" }, // empty = "searching" state
-      ]);
+      setMessages((prev) => [...prev, userMsg, assistantMsg]);
       setIsStreaming(true);
 
       const controller = new AbortController();
@@ -139,7 +154,8 @@ const AIChat = () => {
           setMessages((prev) => {
             if (controller.signal.aborted || prev.length === 0) return prev;
             const next = prev.slice();
-            next[next.length - 1] = { role: "assistant", content: full };
+            const last = next[next.length - 1];
+            next[next.length - 1] = { ...last, content: full };
             return next;
           });
         }
@@ -272,7 +288,7 @@ const AIChat = () => {
 
                   return (
                     <div
-                      key={i}
+                      key={msg.id}
                       className={`flex mb-6 ${
                         msg.role === "user" ? "justify-end" : "justify-start"
                       }`}
@@ -282,6 +298,7 @@ const AIChat = () => {
                           msg.role === "user" ? "flex-row-reverse" : "flex-row"
                         }`}
                       >
+                        {/* Avatar */}
                         {!isSessionPending && (
                           <Avatar className="size-6 grid place-content-center border-[0.1px]! border-emerald-800!">
                             {msg.role === "assistant" ? (
@@ -317,6 +334,11 @@ const AIChat = () => {
                           ) : (
                             <MarkdownRenderer content={msg.content} />
                           )}
+                        </div>
+
+                        {/* Timestamp & Thinking indicator row */}
+                        <div className="flex items-center gap-2 mt-1 px-1 text-[11px] text-emerald-800/70 dark:text-emerald-300/60">
+                          <span>{formatTimestamp(msg.createdAt)}</span>
                         </div>
 
                         <Tooltip>
