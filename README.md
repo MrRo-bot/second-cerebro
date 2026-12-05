@@ -4,7 +4,7 @@
 
 Inspired by Recall (getrecall.ai), Notion, and Obsidian, Second Cerebro combines a beautiful block-style editor with powerful semantic search, AI-generated insights, and active recall features — all while demonstrating real cloud and AI integration.
 
-<a href="https://www.youtube.com/watch?v=vdARdL4Sfec">YouTube Demo Link</a>
+<a href="https://www.youtube.com/watch?v=vdARdL4Sfec">Demo</a>
 
 ## ✨ Key Features
 
