@@ -22,7 +22,7 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import useKeyshortcut from "@/hooks/use-keyshortcut";
 
 const CreateNote = () => {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
   const createButtonRef = useRef<HTMLDivElement>(null);
 
   useKeyshortcut(createButtonRef, { key: "f", ctrlOrMeta: true, shift: true });
@@ -36,7 +36,7 @@ const CreateNote = () => {
           className="flex gap-3 justify-between font-medium items-center w-max cursor-pointer rounded-lg transition-colors duration-200 ease-in-out bg-theme-red hover:bg-theme-purple/70 py-2 px-2 xs:px-4 shadow-sm shadow-theme-red hover:shadow-theme-purple/70 text-white"
         >
           <PlusIcon weight="bold" className="size-3.5" />
-         <span className="xs:block hidden">Add</span>
+          <span className="xs:block hidden">Add</span>
           <KbdGroup className="md:flex hidden rounded-full bg-white/30 gap-0!">
             <Kbd className="bg-transparent text-white font-semibold p-0">⌘</Kbd>
             <Kbd className="bg-transparent text-white font-semibold p-0">
@@ -48,10 +48,10 @@ const CreateNote = () => {
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl overflow-y-auto gap-0!">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold sr-only hidden">
+          <DialogTitle className="text-lg font-semibold sr-only">
             Add Note
           </DialogTitle>
-          <DialogDescription className="sr-only hidden">
+          <DialogDescription className="sr-only">
             Whats on your mind?
           </DialogDescription>
         </DialogHeader>
@@ -90,19 +90,19 @@ const CreateNote = () => {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="empty">
-            <AddEmpty onSuccess={() => setOpen(false)}/>
+            <AddEmpty onSuccess={() => setOpen(false)} />
           </TabsContent>
           <TabsContent value="url">
-            <AddUrl onSuccess={() => setOpen(false)}/>
+            <AddUrl onSuccess={() => setOpen(false)} />
           </TabsContent>
           <TabsContent value="pdf">
-            <AddPdf onSuccess={() => setOpen(false)}/>
+            <AddPdf onSuccess={() => setOpen(false)} />
           </TabsContent>
           <TabsContent value="docx">
-            <AddDocx onSuccess={() => setOpen(false)}/>
+            <AddDocx onSuccess={() => setOpen(false)} />
           </TabsContent>
           <TabsContent value="transcript">
-            <AddTranscript onSuccess={() => setOpen(false)}/>
+            <AddTranscript onSuccess={() => setOpen(false)} />
           </TabsContent>
         </Tabs>
       </DialogContent>

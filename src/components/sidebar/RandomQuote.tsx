@@ -55,7 +55,7 @@ const RandomQuote = ({ isOpen }: { isOpen: boolean }) => {
       </ItemMedia>
 
       <ItemContent>
-        <ItemTitle className="sr-only hidden">Random Quote</ItemTitle>
+        <ItemTitle className="sr-only">Random Quote</ItemTitle>
         <div className="flex flex-col gap-2">
           <span className="text-black/90 dark:text-white/90 font-semibold max-w-13rem">
             {/* //TODO: ONLY LOADING AND QUOTE STATE NO ERROR STATE IN FRONTEND */}

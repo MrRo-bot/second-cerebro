@@ -293,8 +293,6 @@ export const TranscriptSummaryAction = async (
     const url = formData.get("youtubeUrl")?.toString().trim();
     if (!url) return { status: "error", message: "No URL provided" };
 
-    let noteId: string;
-
     try {
       const transcript = await parseTranscript(url);
 

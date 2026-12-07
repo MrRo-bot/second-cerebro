@@ -1,7 +1,7 @@
 "use client";
 import Form from "next/form";
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -23,6 +23,7 @@ import { signupAction } from "@/actions/auth.action";
 
 const SignupForm = () => {
   const [state, action, pending] = useActionState(signupAction, undefined);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (!state) return;
@@ -64,7 +65,7 @@ const SignupForm = () => {
         <FieldGroup className="gap-2">
           <div className="flex flex-col gap-4">
             <Field>
-              <FieldLabel className="sr-only hidden" htmlFor="name">
+              <FieldLabel className="sr-only" htmlFor="name">
                 NAME:
               </FieldLabel>
               <Input
@@ -82,7 +83,7 @@ const SignupForm = () => {
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="email" className="sr-only hidden">
+              <FieldLabel htmlFor="email" className="sr-only">
                 Email:
               </FieldLabel>
               <Input
@@ -101,7 +102,7 @@ const SignupForm = () => {
             </Field>
 
             <Field>
-              <FieldLabel className="sr-only hidden" htmlFor="username">
+              <FieldLabel className="sr-only" htmlFor="username">
                 USERNAME:
               </FieldLabel>
               <Input
@@ -119,17 +120,56 @@ const SignupForm = () => {
               )}
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor="password" className="sr-only hidden">
+            <Field className="relative">
+              <FieldLabel htmlFor="password" className="sr-only">
                 Password:
               </FieldLabel>
               <Input
-                className="rounded-lg text-base! text-white/90 dark:text-white hover:bg-white/10! focus-visible:bg-white/10! placeholder-gray-200/50! px-2! py-5!"
+                className="rounded-lg text-base! text-white/90 dark:text-white hover:bg-white/10! focus-visible:bg-white/10! placeholder-gray-200/50! pl-2 pr-9 py-5"
                 id="password"
                 name="password"
-                type="password"
-                placeholder="Password"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
               />
+              <button
+                className="absolute max-w-5 right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                type="button"
+                onClick={() => setVisible((current) => !current)}
+                aria-label={visible ? "Hide password" : "Show password"}
+                aria-pressed={visible}
+              >
+                {visible ? (
+                  // Eye with a slash: password is visible
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 9 5 9 7a9.8 9.8 0 0 1-3 4" />
+                    <path d="M6.2 6.2C3.8 7.8 2 10.3 2 12c0 2 4 7 10 7a10 10 0 0 0 3-.5" />
+                  </svg>
+                ) : (
+                  // Open eye: password is hidden
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
               {state?.errors?.password && (
                 <FormErrorAlert
                   status="error"

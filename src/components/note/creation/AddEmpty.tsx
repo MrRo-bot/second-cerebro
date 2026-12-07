@@ -66,8 +66,8 @@ const AddEmpty = ({ onSuccess }: { onSuccess: () => void }) => {
   return (
     <Card className="gap-1 p-0 rounded-lg justify-center">
       <CardHeader>
-        <CardTitle className="sr-only hidden">Empty Note</CardTitle>
-        <CardDescription className="sr-only hidden">
+        <CardTitle className="sr-only">Empty Note</CardTitle>
+        <CardDescription className="sr-only">
           View your key metrics and recent project activity. Track progress
           across all your active projects.
         </CardDescription>
@@ -78,7 +78,7 @@ const AddEmpty = ({ onSuccess }: { onSuccess: () => void }) => {
           <FieldGroup>
             <Input type="hidden" name="type" value="note" />
 
-            <Label className="text-xl sr-only hidden" htmlFor="title">
+            <Label className="text-xl sr-only" htmlFor="title">
               Title:
             </Label>
             <Input
@@ -97,7 +97,7 @@ const AddEmpty = ({ onSuccess }: { onSuccess: () => void }) => {
               </div>
             )}
 
-            <Label className="text-xl sr-only hidden" htmlFor="content">
+            <Label className="text-xl sr-only" htmlFor="content">
               Content:
             </Label>
             <Tiptap
