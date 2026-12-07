@@ -134,13 +134,13 @@ const SigninForm = () => {
                   </svg>
                 )}
               </button>
-              {state?.errors?.password && (
-                <FormErrorAlert
-                  status="error"
-                  description={state?.errors?.password}
-                />
-              )}
             </Field>
+            {state?.errors?.password && (
+              <FormErrorAlert
+                status="error"
+                description={state?.errors?.password}
+              />
+            )}
           </div>
           <Field className="mt-6!">
             {pending ? (

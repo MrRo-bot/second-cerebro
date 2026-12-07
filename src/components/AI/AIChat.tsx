@@ -152,11 +152,10 @@ const AIChat = () => {
 
           // Only replace the last (assistant) message
           setMessages((prev) => {
-            if (controller.signal.aborted || prev.length === 0) return prev;
-            const next = prev.slice();
-            const last = next[next.length - 1];
-            next[next.length - 1] = { ...last, content: full };
-            return next;
+            if (controller.signal.aborted) return prev;
+            return prev.map((m) =>
+              m.id === assistantMsg.id ? { ...m, content: full } : m,
+            );
           });
         }
 
@@ -180,12 +179,9 @@ const AIChat = () => {
         });
 
         // Drop the assistant bubble if nothing was received
-        setMessages((prev) => {
-          const last = prev[prev.length - 1];
-          return last?.role === "assistant" && !last.content
-            ? prev.slice(0, -1)
-            : prev;
-        });
+        setMessages((prev) =>
+          prev.filter((m) => !(m.id === assistantMsg.id && !m.content)),
+        );
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null;
@@ -241,7 +237,7 @@ const AIChat = () => {
     container?.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   };
 
-  const initials = session?.user?.username?.slice(0, 2).toUpperCase();
+  const initials = session?.user?.username?.slice(0, 2).toUpperCase() || 'U';
 
   return (
     <Sheet>
@@ -322,23 +318,34 @@ const AIChat = () => {
                           </div>
                         )}
 
-                        <div
-                          className={`chat-head relative p-2.5 text-sm mt-2 ${
-                            msg.role === "user"
-                              ? "font-semibold text-emerald-950 dark:text-emerald-300 bg-emerald-300/30 dark:bg-emerald-950/80 outline-1 outline-emerald-600/80"
-                              : "text-emerald-950 dark:text-emerald-50 outline-1 outline-emerald-400/50 dark:outline-emerald-400/10"
-                          }`}
-                        >
-                          {isSearching ? (
-                            <span>Searching your knowledge base...</span>
-                          ) : (
-                            <MarkdownRenderer content={msg.content} />
-                          )}
-                        </div>
+                        <div className="flex flex-col min-w-0">
+                          <div
+                            className={`relative overflow-x-auto p-2.5 text-sm mt-2 ${
+                              msg.role === "user"
+                                ? "font-semibold text-emerald-950 dark:text-emerald-300 bg-emerald-300/30 dark:bg-emerald-950/80 outline-1 outline-emerald-600/80"
+                                : "text-emerald-950 dark:text-emerald-50 outline-1 outline-emerald-400/50 dark:outline-emerald-400/10"
+                            }`}
+                          >
+                            {isSearching ? (
+                              <span>Searching your knowledge base...</span>
+                            ) : (
+                              <MarkdownRenderer content={msg.content} />
+                            )}
+                          </div>
 
-                        {/* Timestamp & Thinking indicator row */}
-                        <div className="flex items-center gap-2 mt-1 px-1 text-[11px] text-emerald-800/70 dark:text-emerald-300/60">
-                          <span>{formatTimestamp(msg.createdAt)}</span>
+                          <div
+                            className={`flex items-center gap-2 mt-1 px-1 text-[11px] whitespace-nowrap text-emerald-800/70 dark:text-emerald-300/60 ${
+                              msg.role === "user"
+                                ? "justify-end"
+                                : "justify-start"
+                            }`}
+                          >
+                            <time
+                              dateTime={new Date(msg.createdAt).toISOString()}
+                            >
+                              {formatTimestamp(msg.createdAt)}
+                            </time>
+                          </div>
                         </div>
 
                         <Tooltip>
@@ -412,10 +419,18 @@ const AIChat = () => {
               {promptSuggestions.map((text) => (
                 <Badge
                   role="button"
+                  tabIndex={isStreaming ? -1 : 0}
+                  aria-disabled={isStreaming}
                   key={text}
                   variant="secondary"
                   className="h-7 whitespace-nowrap rounded-full cursor-pointer w-max pt-1 bg-theme-teal/20! dark:bg-theme-teal/40! text-black dark:text-white hover:text-black/90 hover:dark:text-white/70 transition-all duration-150 ease shadow-[0_0_4px]! shadow-theme-teal/50! hover:shadow-theme-teal!"
                   onClick={() => sendPrompt(text)}
+                  onKeyDown={(e)=>{
+                    if(e.key === "Enter" || e.key === ' '){
+                      e.preventDefault();
+                      sendPrompt(text)
+                    }
+                  }}
                 >
                   {text}
                 </Badge>

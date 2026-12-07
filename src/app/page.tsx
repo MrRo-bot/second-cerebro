@@ -128,21 +128,15 @@ const Home = () => {
             Cerebro
           </Link>
           <ul className="tracking-widest text-[#151515] text-[13px] font-normal flex items-center justify-center gap-6">
-            <Link href="/">
-              <li className="hover:opacity-60 transition-opacity duration-200 ease">
-                PRICING
-              </li>
-            </Link>
-            <Link href="/">
-              <li className="hover:opacity-60 transition-opacity duration-200 ease">
-                DOCS
-              </li>
-            </Link>
-            <Link href="/">
-              <li className="hover:opacity-60 transition-opacity duration-200 ease">
-                FAQ
-              </li>
-            </Link>
+            <li className="hover:opacity-60 transition-opacity duration-200 ease">
+              <Link href="/">PRICING</Link>
+            </li>
+            <li className="hover:opacity-60 transition-opacity duration-200 ease">
+              <Link href="/">DOCS</Link>
+            </li>
+            <li className="hover:opacity-60 transition-opacity duration-200 ease">
+              <Link href="/">FAQ</Link>
+            </li>
           </ul>
           <Link
             href="/register"

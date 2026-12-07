@@ -21,6 +21,7 @@ import { changePassword } from "@/lib/auth-client";
 import { normalizeError, renderToast } from "@/lib/utils";
 
 const Password = () => {
+  const [open, setOpen] = useState(false);
   const [passPending, setPassPending] = useState(false);
   const [currentVisible, setCurrentVisible] = useState(false);
   const [newVisible, setNewVisible] = useState(false);
@@ -33,6 +34,7 @@ const Password = () => {
   });
 
   const handleUpdatePass = async () => {
+    if (!passChange.currPass || !passChange.newPass) return;
     setPassPending(true);
     try {
       const { error } = await changePassword({
@@ -42,6 +44,11 @@ const Password = () => {
       });
 
       if (error) throw error;
+
+      setPassChange({ currPass: "", newPass: "" });
+      setCurrentVisible(false);
+      setNewVisible(false);
+      setOpen(false);
 
       renderToast({
         status: "success",
@@ -61,7 +68,7 @@ const Password = () => {
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <InputGroup className="max-w-xs mx-auto rounded-lg">
           <InputGroupText className="ml-2">Password</InputGroupText>
@@ -214,6 +221,7 @@ const Password = () => {
               <Button
                 type="button"
                 variant="default"
+                disabled={!passChange.currPass || !passChange.newPass}
                 className="w-max mx-auto cursor-pointer rounded-lg"
                 onClick={handleUpdatePass}
               >

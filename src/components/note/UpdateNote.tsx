@@ -53,21 +53,20 @@ const UpdateNote = ({
 
   // Converting Markdown → HTML when opens / initialMarkdown changes
   useEffect(() => {
+    let active = true;
     (async () => {
       if (!noteContent) {
-        setHtmlContent("");
+        if (active) setHtmlContent("");
         return;
       }
 
       setIsConverting(true);
 
       try {
-        const html = await marked(noteContent, {
-          breaks: true, // Convert newlines to <br>
-          gfm: true, // GitHub Flavored Markdown (tables, task lists, etc.)
-        });
-        setHtmlContent(html);
+        const html = await marked(noteContent, { breaks: true, gfm: true });
+        if (active) setHtmlContent(html);
       } catch (error) {
+        if (!active) return;
         const info = normalizeError(error);
         renderToast({
           status: "error" as const,
@@ -76,11 +75,15 @@ const UpdateNote = ({
             : "Markdown conversion failed",
           ...(process.env.NODE_ENV !== "production" && { debug: info }),
         });
-        setHtmlContent(noteContent); // fallback to raw text
+        setHtmlContent(noteContent);
       } finally {
-        setIsConverting(false);
+        if (active) setIsConverting(false);
       }
     })();
+
+    return () => {
+      active = false;
+    };
   }, [noteContent]);
 
   const hasChanges =

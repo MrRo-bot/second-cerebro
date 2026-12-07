@@ -48,17 +48,24 @@ const DeleteAccount = ({
     setIsLoading(true);
     setError("");
 
-    const { error: authError } = await deleteUser({
-      password: password,
-      callbackURL: "/login",
-    });
+    try {
+      const { error: authError } = await deleteUser({
+        password,
+        callbackURL: "/login",
+      });
 
-    if (authError) {
-      setError(authError.message || "Incorrect password. Please try again");
-      setIsLoading(false);
-    } else {
+      if (authError) {
+        setError(authError.message || "Incorrect password. Please try again");
+        return;
+      }
+
       setIsOpen(false);
       router.refresh();
+    } catch (err) {
+      const info = normalizeError(err);
+      setError(info.message || "Failed to delete account. Please try again");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -93,7 +100,17 @@ const DeleteAccount = ({
       </div>
 
       {userAccount?.providerId === "credential" ? (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <Dialog
+          open={isOpen}
+          onOpenChange={(val) => {
+            setIsOpen(val);
+            if (!val) {
+              setPassword("");
+              setError("");
+              setVisible(false);
+            }
+          }}
+        >
           <DialogTrigger className="flex justify-center" asChild>
             <Button
               variant="destructive"
@@ -128,7 +145,7 @@ const DeleteAccount = ({
                 <Label htmlFor="password">Enter password to confirm</Label>
                 <div className="relative">
                   <Input
-                  className="pr-9"
+                    className="pr-9"
                     id="password"
                     type={visible ? "text" : "password"}
                     value={password}

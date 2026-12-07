@@ -27,9 +27,9 @@ const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
     TranscriptSummaryAction,
     undefined,
   );
-  const router = useRouter()
+  const router = useRouter();
 
-    const videoUrlRef = useRef<HTMLFormElement>(null);
+  const videoUrlRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!state) return;
@@ -38,11 +38,11 @@ const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
       console.error("Transcript failed: ", JSON.stringify(state));
     }
 
-        // Reset form after successful submission
+    // Reset form after successful submission
     if (state.status === "success") {
       videoUrlRef.current?.reset();
       onSuccess();
-       const target = state.response?.noteId
+      const target = state.response?.noteId
         ? `/dashboard/${state.response.noteId}`
         : "/dashboard";
       router.replace(target);
@@ -52,7 +52,7 @@ const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
       status: state.status,
       message: state.message,
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   return (
@@ -77,29 +77,29 @@ const AddTranscript = ({ onSuccess }: { onSuccess: () => void }) => {
                 id="youtubeUrl"
                 name="youtubeUrl"
                 type="url"
-                placeholder="https://example.com/"
+                placeholder="https://www.youtube.com/watch?v=..."
                 className="rounded-lg"
               />
               <div className="pt-2">
-              {pending ? (
-                <Button
-                  className="block w-full md:w-max mx-auto rounded-lg h-7"
-                  variant="destructive"
-                  disabled
-                >
-                  <CustomLoading className="scale-75" text="Summarizing..." />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  className="block w-full md:w-max mx-auto rounded-lg cursor-pointer h-7"
-                  variant="destructive"
-                  disabled={pending}
-                >
-                  Summarize Video
-                </Button>
-              )}
-            </div>
+                {pending ? (
+                  <Button
+                    className="block w-full md:w-max mx-auto rounded-lg h-7"
+                    variant="destructive"
+                    disabled
+                  >
+                    <CustomLoading className="scale-75" text="Summarizing..." />
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    className="block w-full md:w-max mx-auto rounded-lg cursor-pointer h-7"
+                    variant="destructive"
+                    disabled={pending}
+                  >
+                    Summarize Video
+                  </Button>
+                )}
+              </div>
             </Field>
           </Form>
         ) : (

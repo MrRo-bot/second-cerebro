@@ -18,10 +18,10 @@ const ErrorBody = ({
 
         <div className="relative z-10 border-border border-solid border-2 bg-background p-6 max-w-2xl w-full">
           {/* corner design */}
-          <div className="absolute -top-0.5 -left-0.5 size-8 border-4 border-solid border-t-border border-l-border" />
-          <div className="absolute -top-0.5 -right-0.5 size-8 border-4 border-solid border-t-border border-l-border" />
-          <div className="absolute -bottom-0.5 -left-0.5 size-8 border-4 border-solid border-t-border border-l-border" />
-          <div className="absolute -bottom-0.5 -right-0.5 size-8 border-4 border-solid border-t-border border-l-border" />
+          <div className="absolute -top-0.5 -left-0.5 size-8 border-t-4 border-l-4 border-border" />
+          <div className="absolute -top-0.5 -right-0.5 size-8 border-t-4 border-r-4 border-border" />
+          <div className="absolute -bottom-0.5 -left-0.5 size-8 border-b-4 border-l-4 border-border" />
+          <div className="absolute -bottom-0.5 -right-0.5 size-8 border-b-4 border-r-4 border-border" />
 
           {/* error card */}
           <div className="text-center mb-6">

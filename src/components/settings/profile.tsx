@@ -34,18 +34,26 @@ const Profile = ({ onClose }: ActiveSessionProps) => {
   const { data: mySession, isPending } = useSession();
 
   const [userAccount, setUserAccount] = useState<AccountsType>();
+  const [accountsLoading, setAccountsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     (async () => {
-      const accounts = await listAccounts();
-      if (accounts.data) {
-        setUserAccount({
-          ...accounts.data.filter(
+      try {
+        const accounts = await listAccounts();
+        if (active && accounts.data) {
+          const match = accounts.data.find(
             (a) => a.userId === mySession?.session?.userId,
-          )[0],
-        });
+          );
+          if (match) setUserAccount(match);
+        }
+      } finally {
+        if (active) setAccountsLoading(false);
       }
     })();
+    return () => {
+      active = false;
+    };
   }, [mySession?.session?.userId]);
 
   return (
@@ -71,7 +79,7 @@ const Profile = ({ onClose }: ActiveSessionProps) => {
           {/* username */}
           <Username mySession={mySession} />
           {/* password */}
-          {userAccount?.providerId ===  'credential' && <Password />}
+          {userAccount?.providerId === "credential" && <Password />}
 
           <h3 className="text-left font-heading font-semibold text-sm -mb-3 mt-3 w-full">
             Private Info
@@ -87,7 +95,9 @@ const Profile = ({ onClose }: ActiveSessionProps) => {
         </div>
 
         {/* delete account */}
-        <DeleteAccount mySession={mySession} userAccount={userAccount} />
+        {!accountsLoading && userAccount && (
+          <DeleteAccount mySession={mySession} userAccount={userAccount} />
+        )}
         <div className="border-b border-destructive/20" />
         <DialogFooter>
           <DialogClose asChild>

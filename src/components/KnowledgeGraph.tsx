@@ -83,8 +83,15 @@ const KnowledgeGraph = ({ graphData }: { graphData: GraphData }) => {
 
   // bloom effect
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (!fgRef.current) return;
+    let attempts = 0;
+    const interval = setInterval(() => {
+      attempts++;
+      if (!fgRef.current) {
+        if (attempts >= 20) clearInterval(interval);
+        return;
+      }
+
+      clearInterval(interval);
 
       if (!bloomPassRef.current) {
         const composer = fgRef.current.postProcessingComposer();
@@ -99,9 +106,9 @@ const KnowledgeGraph = ({ graphData }: { graphData: GraphData }) => {
       }
 
       bloomPassRef.current.enabled = resolvedTheme === "dark";
-    }, 1000);
+    }, 250);
 
-    return () => clearTimeout(timeout);
+    return () => clearInterval(interval);
   }, [resolvedTheme]);
 
   // click to focus

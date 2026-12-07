@@ -69,7 +69,7 @@ export const GET = async () => {
 
   try {
     const res = await fetch(
-      `https://api.api-ninjas.com/v2/randomquotes?category=${randomCategory}`,
+      `https://api.api-ninjas.com/v2/randomquotes?categories=${encodeURIComponent(randomCategory.join(","),)}`,
       {
         headers: { "X-Api-Key": apiKey },
         next: { revalidate: 3600 }, // cache for 1 hour

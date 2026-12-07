@@ -73,6 +73,7 @@ const NoteList = ({
   const [filter, setFilter] = useState<string>("Last Updated");
   const [search, setSearch] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [optimisticNotes, addOptimisticNote] = useOptimistic(
     list,
@@ -191,7 +192,7 @@ const NoteList = ({
                 {selectionList?.length}&nbsp;&nbsp;selected
               </div>
               <div className="flex gap-2 items-center justify-center z-99">
-                <Dialog>
+                <Dialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
                   <DialogTrigger asChild>
                     <Button
                       variant="outline"
@@ -233,6 +234,7 @@ const NoteList = ({
                               message: state?.message,
                             });
                             if (state?.status === "success") {
+                              setBulkDeleteOpen(false)
                               setSelectionList([]);
                             }
                           } finally {
@@ -240,8 +242,7 @@ const NoteList = ({
                           }
                         }}
                       >
-                        <TrashIcon weight="bold" className="size-5" /> Yes,
-                        {isDeleting ? "Deleting..." : "Yes, Delete"}
+                        <TrashIcon weight="bold" className="size-5" /> Yes,{isDeleting ? " Deleting..." : " Delete"}
                       </Button>
                     </DialogFooter>
                   </DialogContent>

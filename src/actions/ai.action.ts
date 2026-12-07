@@ -56,9 +56,12 @@ const saveSummaryAsNote = async (
   summary: string,
   type: string,
 ): Promise<{ noteId: string } | { error: SummaryActionType }> => {
+    const safeTitle = title.trim().slice(0, 200) || "Untitled Summary";
+  const safeSummary = summary.trim().slice(0, 50_000);
+
   const noteFormData = new FormData();
-  noteFormData.append("title", title);
-  noteFormData.append("content", summary);
+  noteFormData.append("title", safeTitle);
+  noteFormData.append("content", safeSummary);
   noteFormData.append("type", type);
 
   const result = await addNoteAction({} as NoteActionType, noteFormData);
