@@ -56,7 +56,10 @@ const UpdateNote = ({
     let active = true;
     (async () => {
       if (!noteContent) {
-        if (active) setHtmlContent("");
+        if (active) {
+          setHtmlContent("");
+          setIsConverting(false);
+        }
         return;
       }
 

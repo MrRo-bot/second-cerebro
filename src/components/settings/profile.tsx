@@ -33,28 +33,35 @@ type ActiveSessionProps = {
 const Profile = ({ onClose }: ActiveSessionProps) => {
   const { data: mySession, isPending } = useSession();
 
+  const userId = mySession?.session?.userId;
   const [userAccount, setUserAccount] = useState<AccountsType>();
   const [accountsLoading, setAccountsLoading] = useState(true);
 
   useEffect(() => {
+    if(!userId) return;
     let active = true;
+    setAccountsLoading(true);
+
     (async () => {
       try {
         const accounts = await listAccounts();
         if (active && accounts.data) {
-          const match = accounts.data.find(
-            (a) => a.userId === mySession?.session?.userId,
-          );
-          if (match) setUserAccount(match);
+          const userAccounts = accounts.data.filter(a=>a.userId === userId);
+
+          const match = userAccounts.find(
+            (a) => a.providerId === 'credential',
+          )??userAccounts[0];
+          setUserAccount(match);
         }
       } finally {
         if (active) setAccountsLoading(false);
       }
     })();
+
     return () => {
       active = false;
     };
-  }, [mySession?.session?.userId]);
+  }, [userId]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

@@ -51,9 +51,9 @@ const TermsOfService = () => {
           </h2>
           <p className="text-sm text-accent-foreground/80">
             Second Cerebro provides AI-powered tools to help users organize,
-            summarize, and second Cerebro knowledge efficiently. Our services
-            are designed for personal and professional use, subject to
-            reasonable limits outlined in our <strong>Fair Use Policy</strong>.
+            summarize, and recall knowledge efficiently. Our services are
+            designed for personal and professional use, subject to reasonable
+            limits outlined in our <strong>Fair Use Policy</strong>.
           </p>
           {/* ACCOUNT REGISTRATION */}
           <Separator className="h-1px! bg-accent-foreground/50! my-8" />
@@ -112,7 +112,9 @@ const TermsOfService = () => {
             </li>
             <li>
               <strong>Enforcement</strong>: If we determine a user exceeds fair
-              usage, we may: Contact the user to discuss
+              usage, we may contact the user to discuss adjustments or
+              temporarily rate-limit/suspend access to protect service
+              stabiblity.
               {/* alternative plans or
               adjustments. Temporarily pause or modify the subscription for
               review. Recommend a tailored usage plan to align with service
@@ -147,8 +149,8 @@ const TermsOfService = () => {
 
           <p className="text-sm text-accent-foreground/80">
             If you have any questions about these Terms, contact us at{" "}
-            <a className="underline" href="mailto:support@getrecall.ai">
-              support@getrecall.ai
+            <a className="underline" href="mailto:chhavimanichoubey@outlook.in">
+              chhavimanichoubey@outlook.in
             </a>
             .
           </p>

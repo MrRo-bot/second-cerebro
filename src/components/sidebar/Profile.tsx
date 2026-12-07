@@ -32,12 +32,12 @@ const Profile = ({
       <DropdownMenuTrigger asChild>
         <SidebarMenuButton className="cursor-pointer h-14 rounded-lg bg-background/20">
           <Avatar className={isOpen ? "size-8" : "size-4"}>
-            {image ? (
+            {name ? (
               <>
                 <AvatarImage
                   referrerPolicy="no-referrer"
                   src={image ?? undefined}
-                  alt={name ?? "U"}
+                  alt={name}
                 />
                 <AvatarFallback>
                   {name?.slice(0, 2).toUpperCase()}

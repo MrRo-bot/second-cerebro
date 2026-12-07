@@ -125,11 +125,11 @@ const SignupForm = () => {
                 Password:
               </FieldLabel>
               <Input
-                className="rounded-lg text-base! text-white/90 dark:text-white hover:bg-white/10! focus-visible:bg-white/10! placeholder-gray-200/50! pl-2 pr-9 py-5"
+                className="rounded-lg text-base! text-white/90 dark:text-white hover:bg-white/10! focus-visible:bg-white/10! placeholder-gray-200/50! pl-2! pr-9! py-5!"
                 id="password"
                 name="password"
                 type={visible ? "text" : "password"}
-                autoComplete="current-password"
+                autoComplete="new-password"
                 placeholder="Enter your password"
               />
               <button

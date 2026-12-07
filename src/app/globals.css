@@ -213,7 +213,7 @@
 /* --- Tiptap Editor --- */
 /* --- Tiptap Editor --- */
 .tiptap {
-  @apply outline-none max-h-50;
+  @apply outline-none;
 
   p {
     @apply my-1 first:mt-0 last:mb-0 text-base leading-relaxed;

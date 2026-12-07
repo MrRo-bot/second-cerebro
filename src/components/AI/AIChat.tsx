@@ -237,7 +237,7 @@ const AIChat = () => {
     container?.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   };
 
-  const initials = session?.user?.username?.slice(0, 2).toUpperCase() || 'U';
+  const initials = session?.user?.username?.slice(0, 2).toUpperCase() || "U";
 
   return (
     <Sheet>
@@ -312,12 +312,6 @@ const AIChat = () => {
                           </Avatar>
                         )}
 
-                        {isThinking && (
-                          <div className="absolute -bottom-6 left-8">
-                            <Loader2 text="Thinking" />
-                          </div>
-                        )}
-
                         <div className="flex flex-col min-w-0">
                           <div
                             className={`relative overflow-x-auto p-2.5 text-sm mt-2 ${
@@ -345,6 +339,7 @@ const AIChat = () => {
                             >
                               {formatTimestamp(msg.createdAt)}
                             </time>
+                            {isThinking && <Loader2 text="Thinking" />}
                           </div>
                         </div>
 
@@ -425,10 +420,10 @@ const AIChat = () => {
                   variant="secondary"
                   className="h-7 whitespace-nowrap rounded-full cursor-pointer w-max pt-1 bg-theme-teal/20! dark:bg-theme-teal/40! text-black dark:text-white hover:text-black/90 hover:dark:text-white/70 transition-all duration-150 ease shadow-[0_0_4px]! shadow-theme-teal/50! hover:shadow-theme-teal!"
                   onClick={() => sendPrompt(text)}
-                  onKeyDown={(e)=>{
-                    if(e.key === "Enter" || e.key === ' '){
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      sendPrompt(text)
+                      sendPrompt(text);
                     }
                   }}
                 >

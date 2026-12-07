@@ -234,7 +234,7 @@ const NoteList = ({
                               message: state?.message,
                             });
                             if (state?.status === "success") {
-                              setBulkDeleteOpen(false)
+                              setBulkDeleteOpen(false);
                               setSelectionList([]);
                             }
                           } finally {
@@ -242,7 +242,8 @@ const NoteList = ({
                           }
                         }}
                       >
-                        <TrashIcon weight="bold" className="size-5" /> Yes,{isDeleting ? " Deleting..." : " Delete"}
+                        <TrashIcon weight="bold" className="size-5" />{" "}
+                        {isDeleting ? "Deleting..." : "Yes, Delete"}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
@@ -335,6 +336,7 @@ const NoteList = ({
                   <DrawerClose asChild>
                     <Button
                       variant="outline"
+                      disabled={isDeleting}
                       onClick={handleCancel}
                       className="cursor-pointer w-max pt-1 rounded-lg bg-theme-teal! text-black/90 dark:text-black hover:text-black/50 hover:dark:text-black/70 font-bold uppercase shadow-[0_0_10px]! shadow-theme-teal/50! hover:shadow-theme-teal!"
                     >

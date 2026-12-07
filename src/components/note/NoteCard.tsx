@@ -92,16 +92,24 @@ const NoteCard = ({
       />
 
       <Button
+        type="button"
         disabled={isPending}
         onClick={(e) => handleTogglePin(e, _id, isPinned)}
-        className="group-hover:opacity-60 group-focus-visible:opacity-60 group-focus:opacity-60 group-hover:visible group-focus-visible:visible group-focus:visible invisible opacity-0 absolute transition cursor-pointer -left-3 -top-3 p-2 rounded-full z-100"
+        className={`group-hover:opacity-60 group-focus-visible:opacity-60 group-focus:opacity-60 group-hover:visible group-focus-visible:visible group-focus:visible [@media(hover:none)]:visible [@media(hover:none)]:opacity-70 ${
+          isPinned ? "visible opacity-80" : "invisible opacity-0"
+        } absolute transition cursor-pointer -left-3 -top-3 p-2 rounded-full z-100`}
       >
         <PushPinIcon weight={isPinned ? "fill" : "bold"} />
       </Button>
 
       <Button
+        type="button"
         onClick={handleSelection}
-        className="group-hover:opacity-60 group-focus-visible:opacity-60 group-focus:opacity-60 group-hover:visible group-focus-visible:visible group-focus:visible invisible opacity-0 absolute transition cursor-pointer -right-3 -top-3 p-2 rounded-full z-100"
+        className={`group-hover:opacity-60 group-focus-visible:opacity-60 group-focus:opacity-60 group-hover:visible group-focus-visible:visible group-focus:visible [@media(hover:none)]:visible [@media(hover:none)]:opacity-70 ${
+          selectionList.includes(_id)
+            ? "visible opacity-90"
+            : "invisible opacity-0"
+        } absolute transition cursor-pointer -right-3 -top-3 p-2 rounded-full z-100`}
       >
         <CheckSquareIcon
           weight={selectionList.includes(_id) ? "fill" : "bold"}

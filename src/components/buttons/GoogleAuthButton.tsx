@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { signIn } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
-import { renderToast } from "@/lib/utils";
+import { normalizeError, renderToast } from "@/lib/utils";
 import CustomLoading from "@/components/CustomLoading";
 
 const GoogleAuthButton = () => {
@@ -21,29 +21,42 @@ const GoogleAuthButton = () => {
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
-    await signIn.social({
-      provider: "google",
-      callbackURL: "/dashboard",
-      fetchOptions: {
-        onError: async (ctx) => {
-          const errorMessage = ctx.error.message || "Unexpected error";
-          renderToast({
-            status: "error",
-            message: `Failed: ${errorMessage}`,
-          });
-          setIsLoading(false);
+    try {
+      await signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard",
+        fetchOptions: {
+          onError: async (ctx) => {
+            const errorMessage = ctx.error.message || "Unexpected error";
+            renderToast({
+              status: "error",
+              message: `Failed: ${errorMessage}`,
+            });
+            setIsLoading(false);
+          },
         },
-      },
 
-      //? Optional extras:
-      //? scopes: ["email", "profile"], // default is fine
-      //? state: JSON.stringify({ from: "register" }), // to pass custom state (if needed)
-    });
-    // ! Note: this redirects automatically via window.location to Google's consent screen
+        //? Optional extras:
+        //? scopes: ["email", "profile"], // default is fine
+        //? state: JSON.stringify({ from: "register" }), // to pass custom state (if needed)
+        // ! Note: this redirects automatically via window.location to Google's consent screen
+      });
+    } catch (error) {
+      console.error("GOOGLE_AUTH_ERROR: ", error);
+
+      const info = normalizeError(error);
+
+      renderToast({
+        status: "error" as const,
+        message: info.message || "Failed to start google auth",
+      });
+      setIsLoading(false);
+    }
   };
 
   return (
     <Button
+      type="button"
       variant="outline"
       onClick={handleGoogleSignIn}
       disabled={isLoading}
