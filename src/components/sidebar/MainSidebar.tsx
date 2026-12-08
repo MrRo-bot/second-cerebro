@@ -24,7 +24,7 @@ import RandomQuote from "./RandomQuote";
 import { useSession } from "@/lib/auth-client";
 
 const MainSidebar = () => {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const path = usePathname();
 
   const { open } = useSidebar();
@@ -123,6 +123,7 @@ const MainSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <AvatarMenu
+            isPending={isPending}
               name={session?.user?.name}
               email={session?.user?.email}
               image={session?.user.image}

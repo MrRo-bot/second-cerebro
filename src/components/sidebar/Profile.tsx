@@ -21,23 +21,25 @@ const Profile = ({
   name,
   email,
   isOpen,
+  isPending
 }: {
   image: string | null | undefined;
   name: string | null | undefined;
   email: string | null | undefined;
   isOpen: boolean;
+  isPending: boolean;
 }) => {
   return (
     <DropdownMenu modal={false} dir="ltr">
       <DropdownMenuTrigger asChild>
         <SidebarMenuButton className="cursor-pointer h-14 rounded-lg bg-background/20">
           <Avatar className={isOpen ? "size-8" : "size-4"}>
-            {name ? (
+            {!isPending && image ? (
               <>
                 <AvatarImage
                   referrerPolicy="no-referrer"
                   src={image ?? undefined}
-                  alt={name}
+                  alt={name ?? ''}
                 />
                 <AvatarFallback>
                   {name?.slice(0, 2).toUpperCase()}
@@ -50,12 +52,12 @@ const Profile = ({
             )}
           </Avatar>
           <div className="grid flex-1 text-left text-sm leading-tight">
-            {name ? (
+            {!isPending && name ? (
               <span className="truncate font-medium font-heading">{name}</span>
             ) : (
               <Skeleton className="h-4 w-10/12 rounded-lg" />
             )}
-            {email ? (
+            {!isPending && email ? (
               <span className="truncate text-xs mt-1">{email}</span>
             ) : (
               <Skeleton className="h-4 w-full rounded-lg mt-1" />

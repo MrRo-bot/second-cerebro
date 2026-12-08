@@ -265,6 +265,7 @@ export const ActiveSessions = ({ onClose }: ActiveSessionProps) => {
                 <DialogClose asChild>
                   <Button
                     variant="outline"
+                    disabled={revokingOthers}
                     className="cursor-pointer rounded-lg pt-0.5"
                   >
                     Cancel
@@ -276,7 +277,7 @@ export const ActiveSessions = ({ onClose }: ActiveSessionProps) => {
                     onClick={handleRevokeRest}
                     variant="destructive"
                   >
-                    <TrashIcon weight="bold" className="size-4" /> Yes! Revoke
+                    <TrashIcon weight="bold" className="size-4" /> Yes, Revoke
                     Rest
                   </Button>
                 </DialogClose>
@@ -285,7 +286,7 @@ export const ActiveSessions = ({ onClose }: ActiveSessionProps) => {
           </Dialog>
 
           <DialogClose asChild>
-            <Button className="cursor-pointer rounded-lg" variant="outline">
+            <Button type="button" className="cursor-pointer rounded-lg" variant="outline">
               Close
             </Button>
           </DialogClose>

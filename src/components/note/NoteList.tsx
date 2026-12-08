@@ -173,6 +173,10 @@ const NoteList = ({
     }
   };
 
+  const handleCancel = () => {
+    setSearch("");
+    setSelectedTags([]);
+  };
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 place-content-center items-center justify-center gap-6 scroll-auto p-5">
@@ -188,12 +192,7 @@ const NoteList = ({
                 {selectionList?.length}&nbsp;&nbsp;selected
               </div>
               <div className="flex gap-2 items-center justify-center z-99">
-                <Dialog
-                  open={bulkDeleteOpen}
-                  onOpenChange={(open) => {
-                    if (isDeleting) setBulkDeleteOpen(open);
-                  }}
-                >
+                <Dialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
                   <DialogTrigger asChild>
                     <Button
                       variant="outline"
@@ -213,7 +212,9 @@ const NoteList = ({
                     <DialogFooter>
                       <DialogClose asChild>
                         <Button
+                          type="button"
                           variant="outline"
+                          disabled={isDeleting}
                           className="cursor-pointer rounded-lg pt-0.5"
                         >
                           Cancel
@@ -338,6 +339,7 @@ const NoteList = ({
                     <Button
                       variant="outline"
                       disabled={isDeleting}
+                      onClick={handleCancel}
                       className="cursor-pointer w-max pt-1 rounded-lg bg-theme-teal! text-black/90 dark:text-black hover:text-black/50 hover:dark:text-black/70 font-bold uppercase shadow-[0_0_10px]! shadow-theme-teal/50! hover:shadow-theme-teal!"
                     >
                       Cancel

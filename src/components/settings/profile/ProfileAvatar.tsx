@@ -72,6 +72,7 @@ const ProfileAvatar = ({
           !canEdit ? "pointer-events-none blur-[1px]" : ""
         }`}
       >
+        {/* avatar image uploading option for credential based logins using cloud image services */}
         <AvatarImage
           referrerPolicy="no-referrer"
           src={mySession?.user?.image ?? undefined}
