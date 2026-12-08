@@ -17,8 +17,8 @@ import CustomLoading from "@/components/CustomLoading";
 
 import { AccountsType, SessionObjectType } from "@/types/user";
 import { updateProfileImage } from "@/actions/user.action";
-import { renderToast } from "@/lib/utils";
-import { updateUser } from "better-auth/api";
+import { renderToast, runUpdate } from "@/lib/utils";
+import { updateUser } from "@/lib/auth-client";
 
 const ProfileAvatar = ({
   userAccount,
@@ -29,7 +29,7 @@ const ProfileAvatar = ({
   isPending: boolean;
   mySession: SessionObjectType;
 }) => {
-  const sessionImage = mySession?.user?.image ?? '';
+  const sessionImage = mySession?.user?.image ?? "";
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState(sessionImage);
   const [isPendingAction, startTransition] = useTransition();
@@ -45,7 +45,10 @@ const ProfileAvatar = ({
       const result = await updateProfileImage(url);
 
       if (result.status === "success") {
-        await updateUser({image:result.imageUrl})
+        await runUpdate(() => updateUser({ image: result.imageUrl }), {
+          success: "Profile image updated successfully",
+          fallback: "Failed to update profile image",
+        });
         setOpen(false);
       }
 
@@ -53,7 +56,6 @@ const ProfileAvatar = ({
         status: result.status,
         message: result.message,
       });
-
     });
   };
 
@@ -64,9 +66,7 @@ const ProfileAvatar = ({
   }
 
   return (
-    <div
-      className="relative mx-auto w-fit cursor-pointer"
-    >
+    <div className="relative mx-auto w-fit cursor-pointer">
       <Avatar
         className={`relative size-20 ${
           !canEdit ? "pointer-events-none blur-[1px]" : ""
