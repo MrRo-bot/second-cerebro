@@ -24,7 +24,7 @@ const TermsOfService = () => {
         <div className=" absolute -bottom-0.5 -right-0.5 size-8 border-b-4 border-r-4 border-solid border-(--corner-border)" />
 
         {/* privacy policy content */}
-        <div className="relative z-10 border-solid border-2 border-border bg-background m-10 p-6 max-w-3xl size-full overflow-y-auto">
+        <div className="relative z-10 border-solid border-2 border-border bg-background my-6 mx-4 p-6 max-w-3xl w-[calc(100%-2rem)] max-h-[calc(100vh-3rem)] overflow-y-auto">
           <div className="mb-15">
             <h1 className="text-center text-4xl font-heading tracking-widest text-balance">
               Terms of Service
@@ -119,7 +119,6 @@ const TermsOfService = () => {
               adjustments. Temporarily pause or modify the subscription for
               review. Recommend a tailored usage plan to align with service
               costs */}
-              .
             </li>
           </ul>
           <Separator className="h-1px! bg-accent-foreground/50! my-8" />

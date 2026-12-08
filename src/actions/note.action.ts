@@ -328,7 +328,7 @@ export const updateNoteAction = async (
     if (tagsChanged || contentChanged) {
       let tags = normalizedNextTags ?? existing.tags ?? [];
 
-      if (contentChanged) {
+      if (contentChanged && !hasManualTags) {
         try {
           const auto = await autoTagNote(finalTitle, finalContent);
           tags = normalizeTags([...tags, ...auto]).slice(0, 5);

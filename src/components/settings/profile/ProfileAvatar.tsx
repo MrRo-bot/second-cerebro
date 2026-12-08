@@ -18,6 +18,7 @@ import CustomLoading from "@/components/CustomLoading";
 import { AccountsType, SessionObjectType } from "@/types/user";
 import { updateProfileImage } from "@/actions/user.action";
 import { renderToast } from "@/lib/utils";
+import { updateUser } from "better-auth/api";
 
 const ProfileAvatar = ({
   userAccount,
@@ -43,14 +44,16 @@ const ProfileAvatar = ({
     startTransition(async () => {
       const result = await updateProfileImage(url);
 
+      if (result.status === "success") {
+        await updateUser({image:result.imageUrl})
+        setOpen(false);
+      }
+
       renderToast({
         status: result.status,
         message: result.message,
       });
 
-      if (result.status === "success") {
-        setOpen(false);
-      }
     });
   };
 

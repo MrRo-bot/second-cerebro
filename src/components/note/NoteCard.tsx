@@ -145,7 +145,10 @@ const NoteCard = ({
           </div>
         )}
 
-        <p className="w-max text-theme-darkred dark:text-theme-purple text-[9px] font-semibold tracking-widest opacity-60 mt-4">
+        <p
+          suppressHydrationWarning
+          className="w-max text-theme-darkred dark:text-theme-purple text-[9px] font-semibold tracking-widest opacity-60 mt-4"
+        >
           {updatedAt ? format(new Date(updatedAt), "PPp") : "-"}
         </p>
         <div

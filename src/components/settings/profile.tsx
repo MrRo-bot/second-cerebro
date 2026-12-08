@@ -35,26 +35,38 @@ const Profile = ({ onClose }: ActiveSessionProps) => {
 
   const userId = mySession?.session?.userId;
   const [userAccount, setUserAccount] = useState<AccountsType>();
-  const [accountsLoading, setAccountsLoading] = useState(true);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const [accountsError, setAccountsError] = useState(false);
+
+  const accountsLoading = Boolean(userId) && loadedUserId !== userId;
 
   useEffect(() => {
-    if(!userId) return;
+    if (!userId) return;
     let active = true;
-    setAccountsLoading(true);
 
     (async () => {
       try {
         const accounts = await listAccounts();
-        if (active && accounts.data) {
-          const userAccounts = accounts.data.filter(a=>a.userId === userId);
+        if (!active) return;
 
-          const match = userAccounts.find(
-            (a) => a.providerId === 'credential',
-          )??userAccounts[0];
-          setUserAccount(match);
+        if (accounts.error) {
+          setAccountsError(true);
+          return;
         }
+
+        if (accounts.data) {
+          const userAccounts = accounts.data.filter((a) => a.userId === userId);
+
+          const match =
+            userAccounts.find((a) => a.providerId === "credential") ??
+            userAccounts[0];
+          setUserAccount(match);
+          setAccountsError(false);
+        }
+      } catch {
+        if (active) setAccountsError(true);
       } finally {
-        if (active) setAccountsLoading(false);
+        if (active) setLoadedUserId(userId);
       }
     })();
 
@@ -102,8 +114,15 @@ const Profile = ({ onClose }: ActiveSessionProps) => {
         </div>
 
         {/* delete account */}
-        {!accountsLoading && userAccount && (
-          <DeleteAccount mySession={mySession} userAccount={userAccount} />
+        {accountsError ? (
+          <p className="text-xs text-destructive text-center py-2">
+            Could not load accunt provider details.
+          </p>
+        ) : (
+          !accountsLoading &&
+          userAccount && (
+            <DeleteAccount mySession={mySession} userAccount={userAccount} />
+          )
         )}
         <div className="border-b border-destructive/20" />
         <DialogFooter>

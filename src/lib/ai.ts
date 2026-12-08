@@ -158,16 +158,25 @@ const keywordFallbackSearch = async (
   limit = 10,
 ) => {
   const { notes } = await getCollections();
-  const regex = new RegExp(escapeRegex(query), "i");
 
-  return notes
-    .find({
-      ...(userID && { userId: userID }),
+  const words = Array.from(new Set(query.trim().split(/\s+/).filter(Boolean)));
+  if (words.length === 0) return [];
+
+  const wordConditions = words.map((word) => {
+    const regex = new RegExp(escapeRegex(word), "i");
+    return {
       $or: [
         { content: { $regex: regex } },
         { title: { $regex: regex } },
         { tags: { $elemMatch: { $regex: regex } } },
       ],
+    };
+  });
+
+  return notes
+    .find({
+      ...(userID && { userId: userID }),
+      $and: wordConditions,
     })
     .sort({ updatedAt: -1 })
     .limit(limit)

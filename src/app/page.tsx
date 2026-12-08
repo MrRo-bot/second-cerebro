@@ -160,7 +160,7 @@ const Home = () => {
             <div className="absolute inset-0 bg-linear-to-b from-black via-blue-300 via-80% to-white" />
             <div className="absolute inset-0 z-20 transform-none">
               <div className="px-8 py-24 max-w-300 h-full mx-auto flex flex-col justify-center">
-                <div className="flex flex-row justify-center items-center gap-12">
+                <div className="flex flex-col lg:flex-row justify-center items-center gap-12">
                   {/* introduction */}
                   <div ref={titleContainer} className="flex flex-col">
                     <h3 className="fadingLines opacity-0 m-0 text-xs text-[#f2f2f2] uppercase tracking-widest font-normal">
@@ -191,9 +191,9 @@ const Home = () => {
                   {/* knowledge base hypothetical demo */}
                   <div
                     ref={demoContainer}
-                    className="flex mr-0 ml-auto min-w-0"
+                    className="flex w-full lg:w-auto lg:mr-0 lg:ml-auto min-w-0 justify-center"
                   >
-                    <div className="box relative opacity-0 p-5 w-150 min-h-100 max-h-full bg-white/10 rounded-lg shadow-[-0.74px_-0.74px_1.48px_0px_rgba(255,255,255,0.4),1.23px_1.23px_4.93px_0px_rgba(0,0,0,0.15)]">
+                    <div className="box relative opacity-0 p-5 w-full max-w-150 min-h-100 max-h-full bg-white/10 rounded-lg shadow-[-0.74px_-0.74px_1.48px_0px_rgba(255,255,255,0.4),1.23px_1.23px_4.93px_0px_rgba(0,0,0,0.15)]">
                       <div className="mb-4 flex justify-between items-center">
                         <div className="flex gap-1 justify-center items-center">
                           <div className="size-2 rounded-full bg-white/35"></div>

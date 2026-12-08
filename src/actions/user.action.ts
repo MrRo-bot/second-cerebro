@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache" ;
+import { revalidatePath } from "next/cache";
 
 import { auth } from "@/lib/auth";
 import { getCollections } from "@/lib/collections";
@@ -12,7 +12,7 @@ import { normalizeError } from "@/lib/utils";
 export const updateProfileImage = async (
   imageUrl: string | undefined,
 ): Promise<
-  | { status: "success"; message: string }
+  | { status: "success"; message: string; imageUrl: string }
   | { status: "error" | "warning"; message: string; debug?: unknown }
 > => {
   const session = await auth.api.getSession({
@@ -56,9 +56,13 @@ export const updateProfileImage = async (
       return { status: "error", message: "User not found" };
     }
 
-    revalidatePath("/dashboard/settings/profile");
+    revalidatePath("/dashboard", "layout");
 
-    return { status: "success", message: "Profile picture updated!" };
+    return {
+      status: "success",
+      message: "Profile picture updated!",
+      imageUrl: parsed.toString(),
+    };
   } catch (error) {
     console.error("updateProfileImage error: ", error);
 
